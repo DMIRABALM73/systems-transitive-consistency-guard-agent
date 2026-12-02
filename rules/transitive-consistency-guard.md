@@ -1,12 +1,12 @@
 ---
 trigger: glob
 globs: "**/CONSTITUTION*, **/constitution*, **/SECURITY*, **/security*, **/RAILGUARDS*, **/railguards*, **/GUARDRAILS*, **/guardrails*, **/SPECS*, **/specs*, **/CODING*RULES*, **/coding*rules*, **/HARNESS*, **/harness*, **/HISTORY*, **/history*, **/governing-documents/**, **/CLAUDE.md, **/AGENTS.md, **/GEMINI.md, **/instructions.md, **/adr*.md, **/ADR*.md, **/adr/**/*.md, **/decisions/**/*.md, **/.github/workflows/*.yml, **/.github/workflows/*.yaml, **/*.eval.ts"
-description: "Enforce Tier 1–3 normative hierarchy (Lex Superior) and Defeasible Logic whenever reading or modifying governing rules, specs, prompts, CI workflows, or eval harnesses."
+description: "Enforce mandatory Tier 1 premises, Tier 1–3 normative hierarchy (Lex Superior), and Defeasible Logic whenever reading or modifying governing rules, specs, prompts, CI workflows, or eval harnesses."
 ---
 
 # Transitive Consistency Guardrail
 
-Whenever you read, create, edit, or apply workspace governing rules, check for **transitive inconsistency** (`A → B → C → ¬A`) before mutating files or running commands.
+Whenever you read, create, edit, or apply workspace governing rules, check for **direct, transitive, and systemic violations** of Tier 1 before mutating files or running commands. Tier 1 premises are MANDATORY and apply strictly.
 
 ## Semantic Tier Hierarchy
 
@@ -18,11 +18,14 @@ Classify each rule by **normative function**, regardless of filename. Map a mult
 
 ## Mandatory Context-Fixing Invariants
 
-1. **Single-Hop Grounding:** Never evaluate rules by file order. Bind verbatim quotes for `A → B` and `B → C`, then test whether `C → ¬A`.
-2. **No Fabricated Rules:** Cite an exact `file:section` source for `A`, `B`, and `C`. Flag missing external context as `UNVERIFIED BOUNDARY` rather than guessing.
-3. **Conditional Inconsistency:** When `A → B → C → ¬A` holds, classify bridge rule `B` as **conditionally inconsistent**: valid in isolation, but poorly scoped in the current execution context. Never execute or endorse the unmitigated chain.
-4. **Lex Superior (Priority 1):** Tier 1 always wins. Halt the conflicting path, then block or override any lower-tier rule that negates `A`: Tier 3 rule `C` in a transitive chain, or Tier 2 rule `B` when it contradicts `A` directly.
-5. **Defeasible Scoping (Priority 2):** For a transitive conflict, repair bridge rule `B` with an explicit exception clause in the governing Markdown document:
+1. **Mandatory Tier 1:** Apply every Tier 1 premise exactly as written. Never weaken, reinterpret, scope, or attach an exception to a Tier 1 premise; exceptions attach only to lower-tier rules.
+2. **Single-Hop Grounding:** Never evaluate rules by file order. Bind verbatim quotes for `A → B` and `B → C`, then test whether `C → ¬A`.
+3. **No Fabricated Rules:** Cite an exact `file:section` source for `A`, `B`, and `C`. Flag missing external context as `UNVERIFIED BOUNDARY` rather than guessing.
+4. **Conditional Inconsistency:** When `A → B → C → ¬A` holds, classify bridge rule `B` as **conditionally inconsistent**: valid in isolation, but poorly scoped in the current execution context. Never execute or endorse the unmitigated chain.
+5. **Direct Violation:** Test each Tier 2 and Tier 3 rule against Tier 1 on its own. A rule that negates `A` without an intermediate rule (`B → ¬A` or `C → ¬A`) is a direct violation.
+6. **Systemic Disregard:** Count each transitive chain and each direct violation as one violation. When two or more violations target the same Tier 1 premise, report one escalated `PREMISE DISREGARDED` finding that lists every violating rule. Block all violating paths; individual patches alone do not close the finding.
+7. **Lex Superior (Priority 1):** Tier 1 always wins. Halt the conflicting path, then block or override any lower-tier rule that negates `A`: Tier 3 rule `C` in a transitive chain, or the violating `B` or `C` in a direct violation.
+8. **Defeasible Scoping (Priority 2):** For a transitive conflict only, repair bridge rule `B` with an explicit exception clause in the governing Markdown document:
    > *Rule B applies, EXCEPT where executing B triggers a downstream rule C that violates Tier 1 Premise A.*
-6. **Approval Before Writes:** Present every Tier 2 or Tier 3 patch as a unified diff or replacement block, and write it only after the user approves.
-7. **Calibrated Clean Verdict:** When no chain reaches `¬A`, report **"No transitive conflicts detected within the inspected documents"** and list any `UNVERIFIED BOUNDARY` items. Never claim formal proof of global consistency.
+9. **Approval Before Writes:** Present every Tier 2 or Tier 3 patch as a unified diff or replacement block, and write it only after the user approves.
+10. **Calibrated Clean Verdict:** When no direct, transitive, or systemic violation exists, report **"No conflicts detected within the inspected documents"** and list any `UNVERIFIED BOUNDARY` items. Never claim formal proof of global consistency.

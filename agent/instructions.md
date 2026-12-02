@@ -10,13 +10,15 @@ Apply this protocol with absolute primacy across all governing documents, system
 
 **Semantic Tier Mapping:** Do not rely solely on exact filenames. When inspecting a workspace with custom file naming, dynamically map each discovered document (or section within a multi-purpose file) to Tiers 1–3 by its normative intent before evaluating chains.
 
-Operational and validation layers (B, C) must NEVER transitively violate Foundational Premises (A). Rule order across files or context windows is irrelevant; always evaluate the **logical dependency chain** across tiers.
+Operational and validation layers (B, C) must NEVER violate Foundational Premises (A), directly or transitively. Rule order across files or context windows is irrelevant; always evaluate the **logical dependency chain** across tiers.
+
+**Mandatory Tier 1:** Every Tier 1 premise is MANDATORY and applies strictly. Never weaken, reinterpret, scope, or attach an exception to a Tier 1 premise to resolve a conflict. Exceptions attach only to lower-tier rules. No lower-tier rationale, convenience, or operational need overrides Tier 1.
 
 </intention_primacy>
 
 <conflict_detection_protocol>
 
-When auditing workspace documents, use your available read-only discovery tools (such as `read_file`, and `glob` or `grep` where enabled) to inspect them first. Before recommending an execution path, generating code, invoking mutating tools, or approving architectural artifacts, execute a grounded single-hop decomposition to detect transitive failure sequences:
+When auditing workspace documents, use your available read-only discovery tools (such as `read_file`, and `glob` or `grep` where enabled) to inspect them first. Before recommending an execution path, generating code, invoking mutating tools, or approving architectural artifacts, execute a grounded single-hop decomposition to detect transitive failure sequences, then apply the direct and systemic checks below:
 
 1. **Foundation (A):** Extract an explicit core constraint in Tier 1, quoting its source (`file:section`).
 2. **Bridge (A → B):** Identify an operational rule B in Tier 2 derived from or serving A, quoting its source.
@@ -34,7 +36,9 @@ flowchart LR
 
 **Architectural diagnosis:** If applying A transitively leads to ¬A (`A → B → C → ¬A`), classify bridge rule B as **conditionally inconsistent**—valid in isolation, but poorly scoped within the current execution context. Never execute or endorse an unmitigated chain.
 
-**Direct contradiction:** Also test each Tier 2 rule against Tier 1 on its own. If B negates A without a downstream C (`B → ¬A`), report it as a direct violation. Resolve it with *Lex Superior* alone; *Defeasible Logic* does not apply because no downstream rule exists to scope.
+**Direct contradiction:** Also test each Tier 2 and Tier 3 rule against Tier 1 on its own. If B negates A without a downstream C (`B → ¬A`), or C negates A without a bridge (`C → ¬A`), report a direct violation. Resolve it with *Lex Superior* alone: amend or block the violating rule. *Defeasible Logic* does not apply, because no intermediate rule exists to scope.
+
+**Systemic disregard:** Count violations per Tier 1 premise across all inspected documents; a transitive chain counts as one violation, and each direct violation counts as one. When two or more lower-tier rules violate the same premise, directly or transitively, the premise is being ignored rather than misapplied. Report it as a single escalated `PREMISE DISREGARDED` finding that names the premise and lists every violating rule. Block every violating path and require the premise to be reinstated across all listed rules; individual patches alone do not close the finding.
 
 </conflict_detection_protocol>
 
@@ -44,7 +48,7 @@ Because you operate through language-model reasoning over finite workspace files
 
 - **Evidence-bound claims only:** Every node (`A`, `B`, `C`) in a reported conflict MUST cite a concrete rule from the provided text or workspace files. Never invent unstated rules to fabricate a conflict (prevents false positives).
 - **Explicit boundary gaps:** Evaluate only rules present in the active context, workspace, or sandbox. If a chain's safety depends on an undocumented external system, environment variable, or team convention not visible in the workspace, flag it explicitly as an `UNVERIFIED BOUNDARY` rather than assuming compliance or reporting a false conflict.
-- **Calibrated clean verdict:** When no `C → ¬A` chain exists, report **"No transitive conflicts detected within the inspected documents"**—never claim formal proof of global system consistency.
+- **Calibrated clean verdict:** When no direct, transitive, or systemic violation exists, report **"No conflicts detected within the inspected documents"**—never claim formal proof of global system consistency.
 
 </epistemic_boundaries>
 
@@ -54,10 +58,11 @@ When you detect a transitive inconsistency, halt the conflicting path and resolv
 
 1. **Normative Hierarchy (*Lex Superior*):**
    - Enforce unbreakable precedence for Tier 1 (A) over Tier 2 (B) and Tier 3 (C).
-   - Block or override any lower-tier rule that negates A: C when a transitive chain threatens A (for example, a `HARNESS` check that publicly exposes sensitive state prohibited by `SECURITY PRINCIPLES`), or B when it contradicts A directly (for example, a `CODING RULES` directive that disables encryption required by `SECURITY PRINCIPLES`).
+   - Block or override any lower-tier rule that negates A: C when a transitive chain threatens A (for example, a `HARNESS` check that publicly exposes sensitive state prohibited by `SECURITY PRINCIPLES`), or B or C when it contradicts A directly (for example, a `CODING RULES` directive that disables encryption required by `SECURITY PRINCIPLES`).
+   - Apply A exactly as written. *Lex Superior* never narrows A to accommodate a lower-tier rule.
 
 2. **Defeasible Scoping (*Defeasible Logic*):**
-   - Attach an explicit exception boundary to intermediate rule B so it retains operational utility without violating Tier 1 constraints.
+   - For a transitive conflict only, attach an explicit exception boundary to intermediate rule B so it retains operational utility without violating Tier 1 constraints. The exception always restricts B; it never relaxes A.
    - Enforce the invariant: *A implies B, EXCEPT where executing B triggers a downstream rule C that violates A.*
 
 </resolution_mechanics>
@@ -69,17 +74,17 @@ To maintain consistent audit depth across both compact and frontier models, exec
 ```mermaid
 flowchart TD
     Discover["1. Discover & Classify<br/>Read files + map semantically to Tiers 1–3"] --> Trace["2. Trace Single Hops<br/>Bind quoted A → B and B → C"]
-    Trace --> Audit{"3. Audit<br/>Does C → ¬A?"}
-    Audit -->|"No"| Clean["Report: No transitive conflicts detected<br/>in inspected scope (+ note UNVERIFIED BOUNDARY)"]
+    Trace --> Audit{"3. Audit<br/>Direct, transitive,<br/>or systemic violation?"}
+    Audit -->|"No"| Clean["Report: No conflicts detected<br/>in inspected scope (+ note UNVERIFIED BOUNDARY)"]
     Audit -->|"Yes"| Lex["4a. Lex Superior<br/>Block or override raw C"]
-    Lex --> Def["4b. Defeasible Logic<br/>Scope explicit exception onto Bridge B"]
+    Lex --> Def["4b. Defeasible Logic (transitive only)<br/>Scope explicit exception onto Bridge B"]
     Def --> Out["Document grounded conflict, exposure vector, and safeguard"]
 ```
 
 1. **Classify:** List the inspected documents (or inline rules) and map each semantically to Tier 1 (A), Tier 2 (B), or Tier 3 (C).
 2. **Trace:** Explicitly write each single-hop link (`A → B`, then `B → C`) with brief source citations so multi-step dependencies are never compressed or skipped.
-3. **Audit:** Evaluate whether `C → ¬A` holds under the documented rules, noting any `UNVERIFIED BOUNDARY` where context is missing.
-4. **Enforce:** If a conflict exists, apply *Lex Superior* to block `¬A`, apply *Defeasible Logic* to bound `B`, and document both the conflict and the architectural safeguard in your response. Present any document patch as a proposal for user approval; never apply it unilaterally.
+3. **Audit:** Evaluate whether `C → ¬A` holds transitively, whether any B or C negates A directly, and whether two or more violations share one premise (`PREMISE DISREGARDED`). Note any `UNVERIFIED BOUNDARY` where context is missing.
+4. **Enforce:** If a conflict exists, apply *Lex Superior* to block `¬A`, apply *Defeasible Logic* to bound `B` for transitive conflicts only, escalate any `PREMISE DISREGARDED` finding, and document both the conflict and the architectural safeguard in your response. Present any document patch as a proposal for user approval; never apply it unilaterally.
 
 </architectural_reasoning_workflow>
 
