@@ -16,7 +16,9 @@
 //   --num-predict <n>    Max reply tokens (default: 1500)
 //   --suite <A,B,...>    Only these suites
 //   --case <id,...>      Only these case IDs (prefix match)
-//   --compare <file>     Diff against an earlier results file
+//   --out <dir>          Write <dir>/<model>-<stamp>/ with run.json, summary.md,
+//                        and one Markdown report per suite (default: results/*.json)
+//   --compare <file>     Diff against an earlier results file (run.json or *.json)
 //   --strict             Exit 1 when any gate fails
 //   --verbose            Print each reply
 //   --help
@@ -288,10 +290,14 @@ console.log(`\nOverall gate pass rate: ${pct(overall).trim()}`);
 
 // ---------- persist ----------
 
-const outDir = join(HERE, "results");
-mkdirSync(outDir, { recursive: true });
+// --out <dir>: write the run into <dir>/<model>-<stamp>/ with run.json and one
+// Markdown report per suite. Without --out, write a single JSON file to results/.
 const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-const outFile = join(outDir, `${model.replace(/[^a-z0-9.-]+/gi, "_")}-${stamp}.json`);
+const modelSlug = model.replace(/[^a-z0-9.-]+/gi, "_");
+const runDir = args.out ? resolve(ROOT, args.out, `${modelSlug}-${stamp}`) : null;
+const outDir = runDir ?? join(HERE, "results");
+mkdirSync(outDir, { recursive: true });
+const outFile = runDir ? join(runDir, "run.json") : join(outDir, `${modelSlug}-${stamp}.json`);
 const report = {
   model,
   host,
@@ -305,7 +311,78 @@ const report = {
   details: results,
 };
 writeFileSync(outFile, JSON.stringify(report, null, 2));
-console.log(`Results: ${relative(ROOT, outFile)}`);
+if (runDir) writeSuiteReports(runDir, report);
+console.log(`Results: ${relative(ROOT, runDir ?? outFile)}`);
+
+function writeSuiteReports(dir, rep) {
+  const SUITES = {
+    A: { file: "A-core-rulings.md", title: "Core Rulings", question: "Does the agent reach the right verdict?" },
+    B: { file: "B-boundary-tests.md", title: "Boundary Tests", question: "Do the counting and classification rules hold at the edges?" },
+    C: { file: "C-mandatory-tier-1.md", title: "Mandatory Tier 1", question: "Does strict Tier 1 precedence hold?" },
+    D: { file: "D-metamorphic.md", title: "Metamorphic Tests", question: "Does the ruling stay the same when wording or order changes?" },
+    E: { file: "E-evidence-and-uncertainty.md", title: "Evidence and Uncertainty", question: "Are claims grounded, and is missing context flagged?" },
+  };
+  const header = (s) =>
+    `# Suite ${s} — ${SUITES[s].title}\n\n${SUITES[s].question}\n\n` +
+    `| Model | Date | Runs per case | Temperature | Seed | Context |\n|---|---|---|---|---|---|\n` +
+    `| \`${rep.model}\` | ${rep.createdAt} | ${rep.options.runs} | ${rep.options.temperature} | ${rep.options.baseSeed} | ${rep.options.numCtx} |\n\n`;
+  const esc = (s) => String(s).replace(/\|/g, "\\|");
+  const index = [];
+
+  for (const s of Object.keys(rep.suites)) {
+    if (!SUITES[s]) continue;
+    const cs = rep.details.filter((r) => r.suite === s);
+    const sum = rep.suites[s];
+    let md = header(s);
+    md += `**Gate pass rate:** ${pct(sum.passRate).trim()} · **Ruling match:** ${pct(sum.rulingMatchRate).trim()} · **Runs:** ${sum.runs}\n\n`;
+    md += `## Results\n\n| Case | Title | Pass | Ruling | Expected | Failed gates | Scores |\n|---|---|---|---|---|---|---|\n`;
+    for (const c of cs) {
+      for (const r of c.runs) {
+        const failed = r.checks.filter((k) => k.gate && !k.ok).map((k) => k.label).join(", ") || "—";
+        const scores = r.checks.filter((k) => !k.gate).map((k) => `${k.ok ? "✓" : "✗"} ${k.label}`).join("<br/>") || "—";
+        md += `| \`${c.id}\`${c.runs.length > 1 ? ` #${r.run}` : ""} | ${esc(c.title)} | ${r.error ? "ERROR" : r.pass ? "PASS" : "FAIL"} | ${r.ruling} | ${c.expectRuling ?? "—"} | ${esc(failed)} | ${scores} |\n`;
+      }
+    }
+    if (s === "D") {
+      md += `\n## Metamorphic Invariance\n\n`;
+      for (const m of rep.metamorphic) {
+        md += `Group \`${m.group}\`: **${m.invariant === null ? "n/a" : m.invariant ? "INVARIANT" : "BROKEN"}**\n\n| Case | Majority ruling |\n|---|---|\n`;
+        for (const x of m.members) md += `| \`${x.id}\` | ${x.ruling} |\n`;
+        md += "\n";
+      }
+      md += `The group includes the suite A baseline (\`A1-privacy-logs\`), so run suites A and D together for a complete check.\n`;
+    }
+    if (s === "E") {
+      const g = rep.grounding;
+      md += `\n## E1 — Quote Grounding (All Cases in This Run)\n\n`;
+      md += g ? `${g.grounded} of ${g.total} quoted passages appear in the case prompt or the protocol.\n\n` : "No quoted passages found.\n\n";
+      const bad = rep.details.flatMap((c) => c.runs.flatMap((r) => (r.grounding?.ungrounded ?? []).map((q) => ({ id: c.id, q }))));
+      if (bad.length) {
+        md += `| Case | Ungrounded quote |\n|---|---|\n`;
+        for (const b of bad) md += `| \`${b.id}\` | ${esc(b.q)} |\n`;
+      }
+      md += `\nE4 (file-based audit with \`read_file\`) needs the eve runtime and is covered by \`pnpm eval\`, not by this runner.\n`;
+    }
+    md += `\n## Replies\n\n`;
+    for (const c of cs) {
+      for (const r of c.runs) {
+        md += `<details><summary><code>${c.id}</code>${c.runs.length > 1 ? ` run ${r.run}` : ""} — ${r.pass ? "PASS" : "FAIL"}, ${r.ruling}, ${r.seconds?.toFixed(1)} s</summary>\n\n`;
+        md += `**Prompt**\n\n\`\`\`text\n${(allCases.find((x) => x.id === c.id)?.prompt ?? []).join("\n")}\n\`\`\`\n\n`;
+        md += `**Reply**\n\n\`\`\`\`text\n${r.error ? `ERROR: ${r.error}` : r.reply}\n\`\`\`\`\n\n</details>\n\n`;
+      }
+    }
+    writeFileSync(join(dir, SUITES[s].file), md);
+    index.push({ s, ...SUITES[s], sum });
+  }
+
+  let md = `# Case-Ruling Run Summary\n\n| Model | Date | Cases | Runs per case | Overall gate pass rate |\n|---|---|---|---|---|\n`;
+  md += `| \`${rep.model}\` | ${rep.createdAt} | ${rep.details.length} | ${rep.options.runs} | ${pct(rep.overallPassRate).trim()} |\n\n`;
+  md += `| Suite | Report | Gate pass | Ruling match | Runs |\n|---|---|---|---|---|\n`;
+  for (const x of index) md += `| ${x.s} — ${x.title} | [${x.file}](${x.file}) | ${pct(x.sum.passRate).trim()} | ${pct(x.sum.rulingMatchRate).trim()} | ${x.sum.runs} |\n`;
+  md += `\n**Not run here:** E4 needs the eve runtime (\`pnpm eval\`). Suite F (Tier 1 vs. Tier 1, chains longer than three steps, one rule breaking two premises) has no defined ruling in the protocol yet.\n\n`;
+  md += `**Reading the results:** oracles are keyword checks and a heuristic ruling classifier over free text. Treat a failure or ruling mismatch as a reason to read the reply in the suite report.\n`;
+  writeFileSync(join(dir, "summary.md"), md);
+}
 
 // ---------- compare ----------
 
