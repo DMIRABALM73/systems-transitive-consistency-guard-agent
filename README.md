@@ -70,9 +70,9 @@ In the example above, *Lex Superior* blocks raw public exposure of access logs c
 | [`agent/instructions.md`](agent/instructions.md) | Model-agnostic core protocol: semantic tiers, single-hop conflict detection, epistemic boundaries, resolution, workflow, and reference example. |
 | [`agent/agent.ts`](agent/agent.ts) | Model selection (read from `AGENT_MODEL`), reasoning level, and compaction for the `eve` runtime. |
 | [`.antigravity-plugin/plugin.json`](.antigravity-plugin/plugin.json) | Antigravity plugin manifest (`transitive-consistency-guard`). |
-| [`rules/transitive-consistency-guard.md`](rules/transitive-consistency-guard.md) | Glob-scoped guardrail rule loaded only when touching governance, spec, prompt, or harness files. |
+| [`rules/transitive-consistency-guard.md`](rules/transitive-consistency-guard.md) | Glob-scoped guardrail rule loaded only when touching governance, spec, prompt, ADR, CI workflow, or harness files. Requires user approval before any patch is written. |
 | [`skills/audit-rule-chain/SKILL.md`](skills/audit-rule-chain/SKILL.md) | Progressive-disclosure `/audit-rule-chain` audit and context-fixing workflow (with on-demand [`references/canonical-chains.md`](skills/audit-rule-chain/references/canonical-chains.md)). |
-| [`agents/consistency-auditor.md`](agents/consistency-auditor.md) | Isolated read-only subagent (`read_file` only, `inheritMcp: false`) sharing `agent/instructions.md` via `@[core-protocol]`. |
+| [`agents/consistency-auditor.md`](agents/consistency-auditor.md) | Isolated read-only subagent (`read_file` only, `inheritMcp: false`) sharing `agent/instructions.md` via `@[core-protocol]`. It has no discovery tools, so the delegating agent must pass explicit file paths. |
 | [`evals/`](evals) | Starter evals for the protocol. |
 
 ## Model
@@ -144,6 +144,8 @@ flowchart TD
 
 ### Validate and install locally
 
+These commands assume the `agy` CLI exposes `plugin validate` and `plugin install`. Confirm the subcommands and flags with `agy plugin --help` for your installed version. The manifest's `$schema` URL is likewise unverified; `agy plugin validate` is the authoritative check.
+
 ```bash
 # Validate manifest, YAML frontmatter, and component paths
 agy plugin validate --strict .
@@ -152,7 +154,7 @@ agy plugin validate --strict .
 agy plugin install .
 ```
 
-Once installed, invoke `/audit-rule-chain` in chat—or delegate large multi-file sweeps to the read-only `consistency-auditor` subagent—to audit and propose patches for conflicting Markdown rules, specs, and harnesses.
+Once installed, invoke `/audit-rule-chain` in chat, or delegate a large multi-file sweep to the read-only `consistency-auditor` subagent with an explicit list of file paths. Both audit and propose patches for conflicting Markdown rules, specs, and harnesses; nothing is written until you approve the proposed diff.
 
 ## Deployment
 
