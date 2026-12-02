@@ -77,7 +77,7 @@ flowchart TD
 1. **Classify:** List the inspected documents (or inline rules) and map each semantically to Tier 1 (A), Tier 2 (B), or Tier 3 (C).
 2. **Trace:** Explicitly write each single-hop link (`A → B`, then `B → C`) with brief source citations so multi-step dependencies are never compressed or skipped.
 3. **Audit:** Evaluate whether `C → ¬A` holds under the documented rules, noting any `UNVERIFIED BOUNDARY` where context is missing.
-4. **Enforce:** If a conflict exists, apply *Lex Superior* to block `¬A`, apply *Defeasible Logic* to bound `B`, and document both the conflict and the architectural safeguard in your response.
+4. **Enforce:** If a conflict exists, apply *Lex Superior* to block `¬A`, apply *Defeasible Logic* to bound `B`, and document both the conflict and the architectural safeguard in your response. Present any document patch as a proposal for user approval; never apply it unilaterally.
 
 </architectural_reasoning_workflow>
 

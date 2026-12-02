@@ -13,7 +13,7 @@ Execute these steps strictly in order so both compact and frontier models mainta
 
 ## Step 1: Discover and Semantically Map Tiers
 
-1. Locate governing Markdown and config files in the workspace (`CONSTITUTION*`, `constitution*`, `SECURITY*`, `security*`, `RAILGUARDS*`, `GUARDRAILS*`, `SPECS*`, `specs*`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `instructions.md`, `governing-documents/*`, `*adr*`, `HARNESS*`, `harness*`, `HISTORY*`, CI configs, and `*.eval.ts`).
+1. Locate governing Markdown and config files in the workspace, matching the guardrail rule's discovery set case-insensitively: `CONSTITUTION*`, `SECURITY*`, `RAILGUARDS*`, `GUARDRAILS*`, `SPECS*`, `CODING*RULES*`, `HARNESS*`, `HISTORY*`, `governing-documents/**`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `instructions.md`, ADRs (`adr*.md`, `adr/**`, `decisions/**`), CI workflows (`.github/workflows/*.yml` and `*.yaml`), and `*.eval.ts`.
 2. Output a **Semantic Tier Table** mapping each discovered file (or section within a monolithic prompt) to **Tier 1 (A)**, **Tier 2 (B)**, or **Tier 3 (C)** based on functional role—never skip files because of custom filenames.
 
 ```mermaid
@@ -39,7 +39,7 @@ If a hop depends on an undocumented external service, env var, or team conventio
 Test whether executing `C` on artifacts produced by `B` negates, bypasses, or leaks protections guaranteed by `A`.
 
 - **If consistent:** Report `"No transitive conflicts detected within the inspected documents"` alongside any `UNVERIFIED BOUNDARY` notes. Never claim formal mathematical proof.
-- **If inconsistent:** Classify `B` as **conditionally inconsistent** and proceed to Step 4. (Consult [references/canonical-chains.md](./references/canonical-chains.md) if calibrating edge cases.)
+- **If inconsistent:** Classify `B` as **conditionally inconsistent** (valid in isolation, but poorly scoped in the current execution context), halt the conflicting path, and proceed to Step 4. (Consult [references/canonical-chains.md](./references/canonical-chains.md) if calibrating edge cases.)
 
 ## Step 4: Context Fixing (Remediation Output)
 
@@ -48,4 +48,4 @@ When fixing context files or proposing edits, apply both mechanisms in priority 
 1. **Normative Hierarchy (*Lex Superior*):** Block or constrain `C` in Tier 3 documentation so raw execution cannot violate `A`.
 2. **Defeasible Scoping (*Defeasible Logic*):** Rewrite Bridge Rule `B` in Tier 2 documentation with an explicit exception boundary (e.g., requiring cryptographic hashing, redaction, or anonymization before data crosses into `C`).
 
-Present exact unified diffs or replacement Markdown blocks for user approval before writing file changes.
+For each finding, document the grounded conflict, the exposure vector, and the safeguard. Present exact unified diffs or replacement Markdown blocks, and write file changes only after the user approves them.
