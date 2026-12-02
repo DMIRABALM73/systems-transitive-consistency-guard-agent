@@ -46,6 +46,6 @@ Test whether executing `C` on artifacts produced by `B` negates, bypasses, or le
 When fixing context files or proposing edits, apply both mechanisms in priority order:
 
 1. **Normative Hierarchy (*Lex Superior*):** Block or constrain `C` in Tier 3 documentation so raw execution cannot violate `A`.
-2. **Defeasible Scoping (*Defeasible Logic*):** Rewrite Bridge Rule `B` in Tier 2 documentation with an explicit exception boundary (e.g., requiring cryptographic hashing, redaction, or anonymization before data crosses into `C`).
+2. **Defeasible Scoping (*Defeasible Logic*):** Rewrite Bridge Rule `B` in Tier 2 documentation with an explicit exception boundary (for example, requiring cryptographic hashing, redaction, or anonymization before data crosses into `C`).
 
 For each finding, document the grounded conflict, the exposure vector, and the safeguard. Present exact unified diffs or replacement Markdown blocks, and write file changes only after the user approves them.

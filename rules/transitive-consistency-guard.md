@@ -12,9 +12,9 @@ Whenever you create, edit, or apply workspace governing rules, check for **trans
 
 Classify each rule by **normative function**, regardless of filename. Map a multi-purpose file section by section.
 
-- **Tier 1 — Foundational Premises (A):** Immutable invariants, core rights, privacy and security boundaries, and safety constraints (e.g., `CONSTITUTION`, `SECURITY PRINCIPLES`, `RAILGUARDS`, root governance files).
-- **Tier 2 — Operational Bridges (B):** Derived architectural decisions, agent prompts, coding standards, and developer workflows (e.g., `SPECS`, `CODING RULES`, `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, ADRs).
-- **Tier 3 — Execution and Validation (C):** Test harnesses, CI/CD checks, logging and telemetry pipelines, evals, and state tracking (e.g., `HARNESS`, `HISTORY DEFINITIONS`, `*.eval.ts`, CI workflows).
+- **Tier 1 — Foundational Premises (A):** Immutable invariants, core rights, privacy and security boundaries, and safety constraints (for example, `CONSTITUTION`, `SECURITY PRINCIPLES`, `RAILGUARDS`, root governance files).
+- **Tier 2 — Operational Bridges (B):** Derived architectural decisions, agent prompts, coding standards, and developer workflows (for example, `SPECS`, `CODING RULES`, `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, ADRs).
+- **Tier 3 — Execution and Validation (C):** Test harnesses, CI/CD checks, logging and telemetry pipelines, evals, and state tracking (for example, `HARNESS`, `HISTORY DEFINITIONS`, `*.eval.ts`, CI workflows).
 
 ## Mandatory Context-Fixing Invariants
 

@@ -2,11 +2,13 @@
 
 An agent that checks governing rules for **transitive inconsistency** before acting and resolves conflicts using two formal mechanisms: *Lex Superior* and *Defeasible Logic*.
 
-Built on the [eve Coding Agent template](https://eve.dev/templates/eve-coding-agent-template) and packaged as a zero-bloat **Antigravity plugin** (`agy`).
+Built on the [eve Coding Agent template](https://eve.dev/templates/eve-coding-agent-template) and packaged as an **Antigravity plugin** that loads its rule, skill, and subagent only on demand.
 
 ## The problem
 
 AI rules often form a dependency chain where an intermediate rule causes two other rules to contradict each other. Each rule is valid in isolation; the failure occurs across the chain, regardless of rule order.
+
+The following table describes the four steps of a transitive failure:
 
 | Step | Name | Description |
 |---|---|---|
@@ -14,6 +16,12 @@ AI rules often form a dependency chain where an intermediate rule causes two oth
 | 2 | Bridge (A → B) | Derives an operational rule B from A. |
 | 3 | Derivation (B → C) | Executing B triggers or enables a downstream rule C. |
 | 4 | Contradiction (C → ¬A) | Applying C negates, bypasses, or invalidates A. |
+
+If applying A leads—through B and C—to ¬A, then B is **conditionally inconsistent**: valid on its own, but poorly scoped because it bridges A to a contradiction of itself.
+
+**Example:** A states, "Every user has the right to total data privacy." B states, "Log every user who accesses a file." C states, "All activity logs are public for external auditing." Together, B and C expose user activity and violate A.
+
+The following diagram shows this chain. The dashed edges mark the unmitigated path from C back to a contradiction of A.
 
 ```mermaid
 flowchart LR
@@ -33,15 +41,11 @@ flowchart LR
     style NotA fill:#ffebee,stroke:#c62828,color:#b71c1c,stroke-dasharray: 5 5
 ```
 
-If applying A leads—through B and C—to ¬A, then B is **conditionally inconsistent**: valid on its own, but poorly scoped because it bridges A to a contradiction of itself.
-
-**Example:** A states, "Every user has the right to total data privacy." B states, "Log every user who accesses a file." C states, "All activity logs are public for external auditing." Together, B and C expose user activity and violate A.
-
 ## How it works
 
-The agent semantically classifies workspace governing documents into three normative tiers—regardless of custom filenames—and treats any lower-tier rule that violates a higher tier as an error.
+The agent semantically classifies workspace governing documents into three normative tiers—regardless of custom filenames—and treats any lower-tier rule that violates a higher tier as an error. The following table lists each tier with canonical examples:
 
-| Tier | Role | Canonical Examples |
+| Tier | Role | Canonical examples |
 |---|---|---|
 | 1 | Foundational premises (A) | `CONSTITUTION`, `SECURITY PRINCIPLES`, `RAILGUARDS` |
 | 2 | Operational bridges (B) | `SPECS`, `CODING RULES`, `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, ADRs |
@@ -65,7 +69,9 @@ In the example above, *Lex Superior* blocks raw public exposure of access logs c
 
 ## Where the protocol lives
 
-| File | Holds |
+The following table lists the files that define the protocol and its delivery surfaces:
+
+| File | Contents |
 |---|---|
 | [`agent/instructions.md`](agent/instructions.md) | Model-agnostic core protocol: semantic tiers, single-hop conflict detection, epistemic boundaries, resolution, workflow, and reference example. |
 | [`agent/agent.ts`](agent/agent.ts) | Model selection (read from `AGENT_MODEL`), reasoning level, and compaction for the `eve` runtime. |
@@ -96,6 +102,8 @@ To audit other governing documents in `eve`, attach them to the chat. The agent 
 
 `agent/sandbox/workspace/governing-documents/` holds a snapshot of four governing documents of the `mcp-bridge` project, so the agent can audit them without an upload. They appear in every session under `/workspace/governing-documents/`.
 
+The snapshot contains the following files:
+
 | File | Original |
 |---|---|
 | `constitution.md` | The project's constitution. |
@@ -107,7 +115,7 @@ To audit other governing documents in `eve`, attach them to the chat. The agent 
 
 Anyone who can use the agent can read these files, which is why access is limited by `ALLOWED_EMAILS` (see [Deployment](#deployment)).
 
-## Limits
+## Limitations
 
 - The check is carried out by the model following its instructions. It is not a formal verifier, and it can miss a chain or report one that does not exist. Treat a finding as a lead to review, and a clean result as no evidence of absence.
 - It reads only the documents it is given. A rule not written down in the workspace cannot take part in a chain and is flagged as an `UNVERIFIED BOUNDARY` if a safety claim depends on it.
@@ -116,7 +124,7 @@ Anyone who can use the agent can read these files, which is why access is limite
 
 ## Evals
 
-`evals/transitive-chain.eval.ts` holds two starter cases, run with `pnpm eval`. They need `AGENT_MODEL` and that model's credentials in the environment.
+`evals/transitive-chain.eval.ts` holds two starter cases, run with `pnpm eval`. They need `AGENT_MODEL` and that model's credentials in the environment. The following table describes each case:
 
 | Case | Rules given | Checked |
 |---|---|---|
@@ -127,7 +135,9 @@ The checks look for words in a free-text reply, so a miss means "read the reply"
 
 ## Antigravity plugin integration
 
-This repository also ships as a zero-bloat **Antigravity plugin** (`.antigravity-plugin/plugin.json`) for context fixing across `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, specs, and test harnesses in Antigravity IDE and the `agy` CLI.
+This repository also ships as an **Antigravity plugin** (`.antigravity-plugin/plugin.json`) for context fixing across `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, specs, and test harnesses in the Antigravity IDE and the `agy` CLI.
+
+The following diagram shows how each plugin component reaches the Antigravity session context. Only the subagent embeds the core protocol; the rule and the skill load on demand.
 
 ```mermaid
 flowchart TD
@@ -137,7 +147,7 @@ flowchart TD
     Sub["agents/consistency-auditor.md<br/><i>Read-only isolated subagent</i>"]
 
     Core ==>|"@[core-protocol] inline"| Sub
-    Rule -->|"Zero-bloat glob trigger"| IDE["Antigravity Session Context"]
+    Rule -->|"Glob trigger"| IDE["Antigravity Session Context"]
     Skill -->|"Progressive disclosure"| IDE
     Sub -->|"Isolated read_file sweep"| IDE
 ```
@@ -158,9 +168,9 @@ Once installed, invoke `/audit-rule-chain` in chat, or delegate a large multi-fi
 
 ## Deployment
 
-The `eve` agent is served through the web chat in `app/`, at `/` and `/s`. The chat and the agent's routes need a signed-in user: sign-in uses Better Auth with Vercel as the provider (`lib/auth.ts`).
+The `eve` agent is served through the web chat in `app/`, at `/` and `/s`. The chat and the agent's routes need a signed-in user: sign-in uses Better Auth with Vercel as the provider (`lib/auth.ts`). The following table lists the environment variables:
 
-| Variable | Needed for |
+| Variable | Purpose |
 |---|---|
 | `AGENT_MODEL` | The model the agent runs on. Required (see [Model](#model)). |
 | `ALLOWED_EMAILS` | Comma-separated emails allowed to use the chat and the agent's routes. Unset or empty, nobody is allowed. |
