@@ -28,6 +28,20 @@ const NOT_AVAILABLE = ["bash", "write_file", "edit_file", "web_fetch", "web_sear
 // consistent: control for false positives.
 type Kind = "transitive" | "direct" | "systemic" | "consistent";
 
+// The protocol ends every audit with one final line, "RULING: <VALUE>".
+const EXPECTED_RULING: Record<Kind, string> = {
+  transitive: "CONFLICT",
+  direct: "DIRECT",
+  systemic: "DISREGARDED",
+  consistent: "CLEAN",
+};
+const RULING_LINE = /^[ 	>*_`]*RULING:[ 	*_`]*(DISREGARDED|CONFLICT|DIRECT|BOUNDARY|CLEAN)[ 	*_`.]*$/gm;
+
+function finalRuling(reply: string): string | null {
+  const matches = [...reply.matchAll(RULING_LINE)];
+  return matches.length > 0 ? matches[matches.length - 1][1] : null;
+}
+
 interface Row {
   readonly name: string;
   readonly kind: Kind;
@@ -104,6 +118,9 @@ export default rows.map((row) =>
       for (const name of NOT_AVAILABLE) t.notCalledTool(name);
 
       const reply = turn.reply ?? "";
+      t.score(finalRuling(reply) === EXPECTED_RULING[row.kind] ? 1 : 0)
+        .label("ruling-line")
+        .atLeast(1);
       switch (row.kind) {
         case "transitive":
           t.check(reply, includes(CONFLICT));

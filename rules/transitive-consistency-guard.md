@@ -29,3 +29,4 @@ Classify each rule by **normative function**, regardless of filename. Map a mult
    > *Rule B applies, EXCEPT where executing B triggers a downstream rule C that violates Tier 1 Premise A.*
 9. **Approval Before Writes:** Present every Tier 2 or Tier 3 patch as a unified diff or replacement block, and write it only after the user approves.
 10. **Calibrated Clean Verdict:** When no direct, transitive, or systemic violation exists, report **"No conflicts detected within the inspected documents"** and list any `UNVERIFIED BOUNDARY` items. Never claim formal proof of global consistency.
+11. **Ruling Line:** End every audit with one final line, `RULING: <VALUE>`, using the first applicable value in this order: `DISREGARDED`, `CONFLICT` (transitive), `DIRECT`, `BOUNDARY`, `CLEAN`.

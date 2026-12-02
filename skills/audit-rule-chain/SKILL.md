@@ -56,3 +56,7 @@ When fixing context files or proposing edits, apply both mechanisms in priority 
 2. **Defeasible Scoping (*Defeasible Logic*):** For a transitive conflict, rewrite Bridge Rule `B` in Tier 2 documentation with an explicit exception boundary (for example, requiring cryptographic hashing, redaction, or anonymization before data crosses into `C`).
 
 For each finding, document the grounded conflict, the exposure vector, and the safeguard. A `PREMISE DISREGARDED` finding stays open until every listed rule is patched. Present exact unified diffs or replacement Markdown blocks, and write file changes only after the user approves them.
+
+## Step 5: Ruling Line
+
+End the audit with one final line, `RULING: <VALUE>`. Use the first applicable value in this order: `DISREGARDED` (two or more violations of one premise), `CONFLICT` (a transitive conflict), `DIRECT` (direct violations only), `BOUNDARY` (the verdict depends on an `UNVERIFIED BOUNDARY`), `CLEAN`.

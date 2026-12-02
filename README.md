@@ -63,6 +63,16 @@ Before running mutating tools, writing code, or modifying an architectural artif
 
 It never executes or endorses an unmitigated chain. When it finds no violation of any kind, it reports "No conflicts detected within the inspected documents."
 
+Every audit ends with one machine-readable line, `RULING: <VALUE>`, so evals and scripts can check the verdict without parsing free text. The value is the first that applies, in this order:
+
+| Value | Meaning |
+|---|---|
+| `DISREGARDED` | Two or more violations target the same Tier 1 premise. |
+| `CONFLICT` | At least one transitive conflict exists. |
+| `DIRECT` | Only direct violations exist. |
+| `BOUNDARY` | No violation is established, but the verdict depends on an `UNVERIFIED BOUNDARY`. |
+| `CLEAN` | No conflicts detected. |
+
 ### Resolution, in priority order
 
 1. **Normative hierarchy (*Lex Superior*).** Tier 1 always wins. When a transitive chain threatens A, the agent blocks or overrides C. When B or C contradicts A directly, the agent amends or blocks that rule. The agent never narrows A to resolve a conflict.
