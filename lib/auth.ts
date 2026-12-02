@@ -32,6 +32,22 @@ if (authMethod !== 'oidc_token' && authMethod !== 'client_secret_post') {
   throw new Error('Unsupported VERCEL_APP_AUTH_METHOD');
 }
 
+/**
+ * Whether a signed-in account may use the agent. The list is ALLOWED_EMAILS, a
+ * comma-separated set of addresses compared without regard to case. When it is
+ * unset or empty nobody is allowed, so a missing setting denies instead of
+ * opening the chat. Development skips the check.
+ */
+export function isAllowedUser(email: string | null | undefined): boolean {
+  if (process.env.NODE_ENV === 'development') return true;
+  if (!email) return false;
+  const allowed = (process.env.ALLOWED_EMAILS ?? '')
+    .split(',')
+    .map((entry) => entry.trim().toLowerCase())
+    .filter(Boolean);
+  return allowed.includes(email.trim().toLowerCase());
+}
+
 export const auth = betterAuth({
   baseURL: {
     allowedHosts: getAllowedHosts(),

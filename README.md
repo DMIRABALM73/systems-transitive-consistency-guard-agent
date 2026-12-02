@@ -94,11 +94,14 @@ The agent is served through the web chat in `app/`, at `/` and `/s`. The chat an
 | Variable | Needed for |
 |---|---|
 | `AGENT_MODEL` | The model the agent runs on. Required (see [Model](#model)). |
+| `ALLOWED_EMAILS` | Comma-separated emails allowed to use the chat and the agent's routes. Unset or empty, nobody is allowed. |
 | `BETTER_AUTH_SECRET` | Signing the session. Required outside development. |
 | `VERCEL_APP_CLIENT_ID` | The Vercel app used for sign-in. Required outside development. |
 | `VERCEL_APP_CLIENT_SECRET` | Sign-in with the default method, `client_secret_post`. |
 | `VERCEL_APP_AUTH_METHOD` | Set to `oidc_token` to sign in with the workload identity token instead of a client secret. |
 
 Outside development the app refuses to start when a required variable is missing. See `.env.example`; never commit real values.
+
+Signing in with Vercel is open to any Vercel account, so `ALLOWED_EMAILS` is what limits who can use the agent. It is compared, ignoring case, with the email Vercel reports for the signed-in account, in the page and in the agent's routes. A missing list denies everyone rather than admitting everyone, and development skips the check. Callers authenticated by `vercelOidc()` in `agent/channels/eve.ts` are not covered by the list.
 
 The template's code extension, git extension and GitHub channel were removed from this project, so the agent is not invoked from GitHub comments. They remain in the git history before the commit that removed them.

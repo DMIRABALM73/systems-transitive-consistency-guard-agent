@@ -70,6 +70,20 @@ export function SignIn() {
   );
 }
 
+export function NotAllowed() {
+  return (
+    <main className="flex min-h-dvh items-center justify-center bg-background px-8 text-foreground">
+      <section aria-label="Access denied" className="flex w-full max-w-[22rem] flex-col gap-2">
+        <h1 className="max-w-full break-words font-medium text-sm leading-6">{AGENT_NAME}</h1>
+        <p className="text-muted-foreground text-sm leading-6">
+          This account is not on the access list. Log out from the menu and sign in with another
+          account, or ask the owner to add this one.
+        </p>
+      </section>
+    </main>
+  );
+}
+
 function EveWordmark({ className }: { readonly className?: string }) {
   return (
     <svg
