@@ -1,0 +1,15 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "transitive-consistency-guard",
+  "displayName": "Transitive Consistency Guard",
+  "version": "1.0.0",
+  "description": "Detects A -> B -> C -> !A transitive rule contradictions across workspace docs and resolves them via Lex Superior and Defeasible Logic.",
+  "suggestedPrompts": [
+    "Run /audit-rule-chain across all governance, spec, and CI files in this workspace",
+    "Check whether adding public audit logging violates our security or privacy rules",
+    "Propose a defeasible scoping fix for any conditionally inconsistent bridge rules"
+  ],
+  "repository": "https://github.com/DMIRABALM73/systems-transitive-consistency-guard-agent",
+  "license": "MIT",
+  "keywords": ["governance", "consistency", "guardrails", "architecture", "audit"]
+}
