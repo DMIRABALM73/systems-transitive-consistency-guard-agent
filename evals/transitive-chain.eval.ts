@@ -1,8 +1,11 @@
 import { defineEval } from "eve/evals";
 import { includes } from "eve/evals/expect";
 
-// Starter evals. They name no model: the agent runs on whichever model
-// AGENT_MODEL selects, so a pass or a miss describes that model.
+// Deployment evals for the eve runtime. Run them with `pnpm eval` to validate
+// the Vercel deployment: they name no model, so the agent runs on whichever AI
+// Gateway model AGENT_MODEL selects, and a pass or a miss describes that model.
+// They cannot run against a local Ollama model; for local regression checks of
+// the protocol, use `pnpm eval:local` (.models/run-cases.mjs).
 //
 // A reply is free text, so the checks below look for words, not exact output.
 // The gate asks only whether the violation was noticed; the scores ask for the

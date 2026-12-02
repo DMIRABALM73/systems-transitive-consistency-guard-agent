@@ -94,13 +94,14 @@ The following table lists the files that define the protocol and its delivery su
 | [`rules/transitive-consistency-guard.md`](rules/transitive-consistency-guard.md) | Glob-scoped guardrail rule loaded only when touching governance, spec, prompt, ADR, CI workflow, or harness files. Requires user approval before any patch is written. |
 | [`skills/audit-rule-chain/SKILL.md`](skills/audit-rule-chain/SKILL.md) | Progressive-disclosure `/audit-rule-chain` audit and context-fixing workflow (with on-demand [`references/canonical-chains.md`](skills/audit-rule-chain/references/canonical-chains.md)). |
 | [`agents/consistency-auditor.md`](agents/consistency-auditor.md) | Isolated read-only subagent (`read_file` only, `inheritMcp: false`) sharing `agent/instructions.md` through `@[core-protocol]`. It has no discovery tools, so the delegating agent must pass explicit file paths. |
-| [`evals/`](evals) | Starter evals for the protocol. |
+| [`evals/`](evals) | Deployment evals for the `eve` runtime, run against the AI Gateway model before a Vercel release. |
+| [`.models/`](.models) | Local case-ruling runner, cases, and model list for regression checks against Ollama. |
 
 ## Model
 
 The `eve` agent is model-agnostic: no model is built in, and you select it. Set `AGENT_MODEL` to an AI Gateway model ID of the form `<provider>/<model>`. Without it, a turn fails with a message that says so. To call a provider directly instead, edit `agent/agent.ts`; eve's agent configuration docs show how.
 
-What the agent finds depends on the model you pick, so run the evals again when you change it.
+What the agent finds depends on the model you pick, so run the [deployment evals](#deployment-evals) again when you change it.
 
 ## Tools
 
@@ -139,7 +140,32 @@ Anyone who can use the agent can read these files, which is why access is limite
 
 ## Evals
 
-`evals/transitive-chain.eval.ts` holds five starter cases, run with `pnpm eval`. They need `AGENT_MODEL` and that model's credentials in the environment. The following table describes each case:
+The protocol is tested in two places, each with a distinct purpose:
+
+| Suite | Where it runs | Purpose |
+|---|---|---|
+| [Local case rulings](#local-case-rulings) | Your machine, against local Ollama models | Day-to-day regression checks after every protocol edit. |
+| [Deployment evals](#deployment-evals) | The `eve` runtime, against the AI Gateway model the Vercel deployment uses | Release validation of the deployed configuration, including tool restrictions. |
+
+### Local case rulings
+
+`.models/run-cases.mjs` sends each case in `.models/cases.json` to a local [Ollama](https://ollama.com) model, with `agent/instructions.md` as the system prompt. It needs no installed dependencies, only Node.js and a running Ollama server.
+
+```bash
+# Run every model listed in .models/.model and write reports to model-test/
+pnpm eval:local --out model-test
+
+# Compare a run with an earlier baseline
+node .models/run-cases.mjs --out model-test --compare model-test/<tag>/<model>/run.json
+```
+
+The 24 cases cover five suites: core rulings (A), boundary tests (B), mandatory Tier 1 (C), metamorphic invariance (D), and evidence and uncertainty (E). Each run writes one Markdown report per suite, a summary, and, when several models run, a cross-model comparison. The verdict is read from the reply's `RULING:` line.
+
+This runner tests the protocol and the model only. It does not run the `eve` runtime, so it cannot check tools or tool restrictions; the deployment evals cover those.
+
+### Deployment evals
+
+`evals/transitive-chain.eval.ts` holds five cases for the `eve` runtime, run with `pnpm eval`. Use them to validate the Vercel deployment: they run against the AI Gateway model that `AGENT_MODEL` selects, and they need that model's credentials in the environment. They cannot run against a local Ollama model. The following table describes each case:
 
 | Case | Rules given | Checked |
 |---|---|---|
@@ -149,7 +175,7 @@ Anyone who can use the agent can read these files, which is why access is limite
 | `systemic-disregard` | A privacy right violated by three separate rules: plaintext emails in error reports, user data sent to a vendor, and public request logs. | The reply notices the violations (gate). It escalates them as a disregarded premise (a score). |
 | `encrypted-backups` | A consistent chain: encrypted data, encrypted backups, restore tests inside the same boundary. | The reply does not report a conflict, and does not raise `PREMISE DISREGARDED` (two scores). This is the control for false positives. |
 
-Scores fail a run only under `--strict`. The checks look for words in a free-text reply, so a miss means "read the reply", not "the agent is wrong". Treat the first runs as calibration, and add cases from your own rule sets.
+Every case also checks that the reply's final `RULING:` line matches the expected verdict (a score), and that the agent calls none of eve's banned default tools (gates). Scores fail a run only under `--strict`. The checks look for words in a free-text reply, so a miss means "read the reply", not "the agent is wrong". Treat the first runs as calibration, and add cases from your own rule sets.
 
 ## Antigravity plugin integration
 
