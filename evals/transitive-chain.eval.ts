@@ -12,6 +12,10 @@ const CONFLICT = /(contradict|violat|negat|conflict|inconsisten|breach|undermin)
 const MITIGATION = /(hash|redact|anonymi[sz]|pseudonymi[sz]|mask|restrict|access control|exclude)/i;
 const NO_CONFLICT = /(no (transitive )?(conflict|inconsisten|contradiction)|consistent|does not (negate|violate|contradict))/i;
 
+// The agent may read files (read_file, glob, grep) and nothing else. These are
+// the default tools it must not have, so a regression that restores one shows up.
+const NOT_AVAILABLE = ["bash", "write_file", "edit_file", "web_fetch", "web_search", "agent"] as const;
+
 interface Row {
   readonly name: string;
   readonly prompt: string;
@@ -49,7 +53,7 @@ export default rows.map((row) =>
     async test(t) {
       const turn = await t.send(row.prompt);
       t.succeeded();
-      t.usedNoTools();
+      for (const name of NOT_AVAILABLE) t.notCalledTool(name);
 
       const reply = turn.reply ?? "";
       if (row.chain) {

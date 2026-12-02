@@ -60,7 +60,14 @@ What the agent finds depends on the model you pick, so run the evals again when 
 
 ## Tools
 
-The agent has none of eve's default tools (`defaultTools: false` in `agent/agent.ts`): no shell, file, web or subagent access. It works on the text it is given, and the evals check that it calls no tool. To let it read files, add back only the tool you need, for example `eve add tool/read_file`.
+The agent has three tools, all read-only: `read_file`, `glob` and `grep` (`agent/tools/`). It has none of eve's other default tools (`defaultTools: false` in `agent/agent.ts`): no shell, no writing or editing files, no web access and no subagents. The evals check that it does not call them.
+
+The three tools read the agent's sandbox, not your repository. What the agent can see is:
+
+- Files attached in the chat. eve copies them to `/workspace/.eve/attachments/`.
+- Files baked into `agent/sandbox/workspace/`, if you create that folder. Each new session starts with a copy.
+
+To audit a set of governing documents, attach them to the chat. The agent cannot reach documents anywhere else.
 
 ## Limits
 

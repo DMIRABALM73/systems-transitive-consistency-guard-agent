@@ -3,8 +3,9 @@ import { defineDynamic } from "eve/models";
 
 // No model is built in. The deployer picks one with AGENT_MODEL, an AI Gateway
 // model ID of the form "<provider>/<model>".
-// The agent only reasons over the text it is given, so it gets none of eve's
-// default tools: no shell, file, web or subagent access.
+// The agent only reads what it is given, so it starts with none of eve's
+// default tools. agent/tools/ adds back the read-only ones it needs: no shell,
+// write, web or subagent access.
 export default defineAgent({
   defaultTools: false,
   model: defineDynamic(() => {
