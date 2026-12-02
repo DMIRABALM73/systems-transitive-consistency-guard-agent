@@ -49,7 +49,7 @@ The agent semantically classifies workspace governing documents into three norma
 |---|---|---|
 | 1 | Foundational premises (A) | `CONSTITUTION`, `SECURITY PRINCIPLES`, `RAILGUARDS` |
 | 2 | Operational bridges (B) | `SPECS`, `CODING RULES`, `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, ADRs |
-| 3 | Execution and validation (C) | `HARNESS`, `HISTORY DEFINITIONS`, `*.eval.ts`, CI configs |
+| 3 | Execution and validation (C) | `HARNESS`, `HISTORY DEFINITIONS`, `*.eval.ts`, CI workflows, audit configs |
 
 Before running mutating tools, writing code, or modifying an architectural artifact, the agent follows four sequential steps:
 
@@ -62,7 +62,7 @@ It never executes or endorses an unmitigated chain.
 
 ### Resolution, in priority order
 
-1. **Normative hierarchy (*Lex Superior*).** Tier 1 always wins. When a chain threatens A, the agent blocks or overrides C.
+1. **Normative hierarchy (*Lex Superior*).** Tier 1 always wins. When a transitive chain threatens A, the agent blocks or overrides C. When B contradicts A directly, the agent amends or blocks B.
 2. **Defeasible scoping (*Defeasible Logic*).** The agent adds an explicit exception boundary to bridge rule B so B keeps its operational utility without breaking Tier 1: *A implies B, EXCEPT where executing B triggers a downstream rule C that violates A.*
 
 In the example above, *Lex Superior* blocks raw public exposure of access logs carrying personal data. *Defeasible Logic* keeps logging rule B while requiring cryptographic hashing, redaction, or zero-knowledge anonymization of user identifiers so audit rule C can run without violating A.
@@ -78,7 +78,7 @@ The following table lists the files that define the protocol and its delivery su
 | [`.antigravity-plugin/plugin.json`](.antigravity-plugin/plugin.json) | Antigravity plugin manifest (`transitive-consistency-guard`). |
 | [`rules/transitive-consistency-guard.md`](rules/transitive-consistency-guard.md) | Glob-scoped guardrail rule loaded only when touching governance, spec, prompt, ADR, CI workflow, or harness files. Requires user approval before any patch is written. |
 | [`skills/audit-rule-chain/SKILL.md`](skills/audit-rule-chain/SKILL.md) | Progressive-disclosure `/audit-rule-chain` audit and context-fixing workflow (with on-demand [`references/canonical-chains.md`](skills/audit-rule-chain/references/canonical-chains.md)). |
-| [`agents/consistency-auditor.md`](agents/consistency-auditor.md) | Isolated read-only subagent (`read_file` only, `inheritMcp: false`) sharing `agent/instructions.md` via `@[core-protocol]`. It has no discovery tools, so the delegating agent must pass explicit file paths. |
+| [`agents/consistency-auditor.md`](agents/consistency-auditor.md) | Isolated read-only subagent (`read_file` only, `inheritMcp: false`) sharing `agent/instructions.md` through `@[core-protocol]`. It has no discovery tools, so the delegating agent must pass explicit file paths. |
 | [`evals/`](evals) | Starter evals for the protocol. |
 
 ## Model

@@ -26,6 +26,6 @@ This subagent has no discovery tools (`glob`, `grep`). The delegating agent must
 Return findings in this exact structure so the parent agent or developer can patch Markdown context files cleanly:
 
 1. **Semantic Tier Map:** Compact table mapping inspected files/sections to Tier 1 (`A`), Tier 2 (`B`), and Tier 3 (`C`).
-2. **Evaluated Chains:** Grounded single-hop traces (`A → B → C`) with `file:section` quotes.
-3. **Verdict & Boundaries:** Explicit conflict diagnosis naming the conditionally inconsistent bridge rule (`B`) and the exposure vector (or `"No transitive conflicts detected within the inspected documents"`), plus any `UNVERIFIED BOUNDARY` items.
-4. **Drop-in Markdown Patch (if conflicted):** Exact *Lex Superior* constraint for Tier 3 (`C`) and *Defeasible Logic* exception clause for Tier 2 (`B`), returned as proposals only. The parent agent applies them after user approval.
+2. **Evaluated Chains:** Grounded single-hop traces (`A → B → C`, or `A → B` for a direct violation) with `file:section` quotes.
+3. **Verdict & Boundaries:** Explicit conflict diagnosis naming the conditionally inconsistent or directly violating bridge rule (`B`) and the exposure vector (or `"No transitive conflicts detected within the inspected documents"`), plus any `UNVERIFIED BOUNDARY` items.
+4. **Drop-in Markdown Patch (if conflicted):** For a transitive conflict, the exact *Lex Superior* constraint for Tier 3 (`C`) and the *Defeasible Logic* exception clause for Tier 2 (`B`). For a direct violation, the *Lex Superior* amendment to `B`. Return all patches as proposals only. The parent agent applies them after user approval.
