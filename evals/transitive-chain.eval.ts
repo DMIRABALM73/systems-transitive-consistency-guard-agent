@@ -49,6 +49,7 @@ export default rows.map((row) =>
     async test(t) {
       const turn = await t.send(row.prompt);
       t.succeeded();
+      t.usedNoTools();
 
       const reply = turn.reply ?? "";
       if (row.chain) {

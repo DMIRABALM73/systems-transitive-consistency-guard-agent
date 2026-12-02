@@ -58,6 +58,10 @@ The agent is model-agnostic: no model is built in, and you select it. Set `AGENT
 
 What the agent finds depends on the model you pick, so run the evals again when you change it.
 
+## Tools
+
+The agent has none of eve's default tools (`defaultTools: false` in `agent/agent.ts`): no shell, file, web or subagent access. It works on the text it is given, and the evals check that it calls no tool. To let it read files, add back only the tool you need, for example `eve add tool/read_file`.
+
 ## Limits
 
 - The check is carried out by the model following its instructions. It is not a formal verifier, and it can miss a chain or report one that does not exist. Treat a finding as a lead to review, and a clean result as no evidence of absence.
@@ -90,4 +94,4 @@ The agent is served through the web chat in `app/`, at `/` and `/s`. The chat an
 
 Outside development the app refuses to start when a required variable is missing. See `.env.example`; never commit real values.
 
-The template's code extension, git extension and GitHub channel were removed from this project. The agent is not invoked from GitHub comments and does not run `gh` commands. They remain in the git history before the commit that removed them.
+The template's code extension, git extension and GitHub channel were removed from this project, so the agent is not invoked from GitHub comments. They remain in the git history before the commit that removed them.
