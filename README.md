@@ -57,10 +57,17 @@ In the example above, Lex Superior blocks raw public exposure of access logs tha
 - It reads only the documents it is given. A rule that is not written down in the workspace cannot take part in a chain.
 - Which document belongs to which tier is decided by the protocol's list above. A workspace that names its documents differently needs that mapping stated.
 
-## Deployment and channels
+## Deployment
 
-The selected channels are configured through Vercel Connect. Mention @systems-transitive-consistency-guard in a GitHub issue or pull request comment after deployment. Set GITHUB_BOT_NAME to your GitHub App slug if it differs from the project name. GitHub invocations require repository owner, member, or collaborator standing.
+The agent is served through the web chat in `app/`, at `/` and `/s`. The chat and the agent's routes need a signed-in user: sign-in uses Better Auth with Vercel as the provider (`lib/auth.ts`).
 
-The code extension provides investigation, review, and read-only worker skills. Edits use code__apply_patch.
+| Variable | Needed for |
+|---|---|
+| `BETTER_AUTH_SECRET` | Signing the session. Required outside development. |
+| `VERCEL_APP_CLIENT_ID` | The Vercel app used for sign-in. Required outside development. |
+| `VERCEL_APP_CLIENT_SECRET` | Sign-in with the default method, `client_secret_post`. |
+| `VERCEL_APP_AUTH_METHOD` | Set to `oidc_token` to sign in with the workload identity token instead of a client secret. |
 
-Authenticated git__gh commands require a signed-in caller and use a user access token from the selected GitHub App through Vercel Connect. GitHub limits that token to the intersection of the caller's access and the App's repository access and permissions; DMIRABALM73 is the selected GitHub App owner. Turns started from a GitHub comment cannot run git__gh: they work from the checked-out repository and reply in the thread, so content under review cannot use the commenter's access elsewhere. Public source may also be readable without authentication. Channel replies and the initial repository checkout use an App installation token, not the caller's token. Keep the reset-github-egress hook to clear the installation token's network access before the model runs; it does not remove source already checked out. GITHUB_CONNECTOR defaults to github/systems-transitive-consistency-guard-github.
+Outside development the app refuses to start when a required variable is missing. See `.env.example`; never commit real values.
+
+The template's code extension, git extension and GitHub channel were removed from this project. The agent is not invoked from GitHub comments and does not run `gh` commands. They remain in the git history before the commit that removed them.
