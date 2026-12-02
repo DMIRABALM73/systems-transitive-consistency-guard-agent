@@ -202,6 +202,8 @@ Every case also checks that the reply's final `RULING:` line matches the expecte
 
 This repository also ships as an **Antigravity plugin** in [`plugin/`](plugin) for context fixing across `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, specs, and test harnesses in the Antigravity IDE and the `agy` CLI.
 
+> **Initial work.** The Antigravity plugin is the first plugin packaging of the protocol and is intentionally minimal. Its manifest, frontmatter keys, and CLI commands are not yet verified against Antigravity's documentation. Packagings for other plugin systems, such as Claude Code, Codex, and GitHub Copilot, are expected to follow; each would reuse `plugin/core-protocol.md` as its protocol source.
+
 The following diagram shows how each plugin component reaches the Antigravity session context. Only the subagent embeds the core protocol; the rule and the skill load on demand.
 
 ```mermaid
@@ -240,7 +242,7 @@ The repository serves several targets. Each uses only part of it, and `.vercelig
 | Target | Uses | In the Vercel upload |
 |---|---|---|
 | Vercel (eve web agent) | `agent/`, `app/`, `components/`, `lib/`, `evals/`, and the root build configuration | Yes |
-| Antigravity IDE and `agy` CLI | `plugin/` | No |
+| Antigravity IDE and `agy` CLI (initial plugin; others planned) | `plugin/` | No |
 | Local LLMs (Ollama, LM Studio, llama.cpp, vLLM, Hugging Face TGI) | `tests/rulings/` with `agent/instructions.md` as the system prompt | No |
 | Coding-agent sessions (Claude Code, Codex, GitHub Copilot) | `AGENTS.md`, which `CLAUDE.md` imports | Yes (small; required by the template) |
 | Chat assistants with custom instructions (Claude.ai Projects, others) | `agent/instructions.md` or `plugin/core-protocol.md`, pasted or uploaded as project instructions | — |
