@@ -7,7 +7,10 @@
 // runtime, its tools, or its tool restrictions. Use `pnpm eval` for those.
 //
 // Usage: node .models/run-cases.mjs [options]
-//   --model <name>       Ollama model (default: contents of .models/.model)
+//   --model <a,b>        Ollama model(s) (default: one per line in .models/.model);
+//                        several models run in turn, then write comparison.md
+//   --think              Let thinking-capable models think (default: off)
+//   --tag <name>         Run folder name under --out (default: timestamp)
 //   --host <url>         Ollama host (default: $OLLAMA_HOST or http://localhost:11434)
 //   --runs <n>           Runs per case (default: 1)
 //   --temperature <t>    Sampling temperature (default: 0)
@@ -38,7 +41,7 @@ function parseArgs(argv) {
     const a = argv[i];
     if (!a.startsWith("--")) throw new Error(`Unexpected argument: ${a}`);
     const key = a.slice(2);
-    if (["strict", "verbose", "help"].includes(key)) opts[key] = true;
+    if (["strict", "verbose", "help", "think"].includes(key)) opts[key] = true;
     else {
       const v = argv[++i];
       if (v === undefined) throw new Error(`Missing value for --${key}`);
@@ -55,12 +58,38 @@ if (args.help) {
   process.exit(0);
 }
 
+// Models: --model a,b or one name per line in .models/.model ("#" starts a comment).
 const modelFile = join(HERE, ".model");
-const model = args.model ?? (existsSync(modelFile) ? readFileSync(modelFile, "utf8").trim() : "");
-if (!model) {
-  console.error("No model given. Pass --model or write a model name to .models/.model.");
+const models = (args.model ?? (existsSync(modelFile) ? readFileSync(modelFile, "utf8") : ""))
+  .split(/[,\n]/)
+  .map((s) => s.trim())
+  .filter((s) => s && !s.startsWith("#"));
+if (models.length === 0) {
+  console.error("No model given. Pass --model or write model names to .models/.model.");
   process.exit(2);
 }
+const tag = args.tag ?? new Date().toISOString().replace(/[:.]/g, "-");
+
+// Several models: run each in its own child process, one after another (a single
+// GPU cannot serve two models well at once), then write a cross-model comparison.
+if (models.length > 1) {
+  const { spawnSync } = await import("node:child_process");
+  const passArgs = [];
+  const raw = process.argv.slice(2);
+  for (let i = 0; i < raw.length; i++) {
+    if (raw[i] === "--model" || raw[i] === "--tag") i++;
+    else passArgs.push(raw[i]);
+  }
+  let status = 0;
+  for (const m of models) {
+    console.log(`\n${"=".repeat(80)}\n${m}\n${"=".repeat(80)}`);
+    const r = spawnSync(process.execPath, [fileURLToPath(import.meta.url), ...passArgs, "--model", m, "--tag", tag], { stdio: "inherit" });
+    status = Math.max(status, r.status ?? 1);
+  }
+  if (args.out) writeComparison(resolve(ROOT, args.out, tag), models);
+  process.exit(status);
+}
+const model = models[0];
 // OLLAMA_HOST is often a server bind address ("0.0.0.0:11434"): add a scheme and
 // map the wildcard address to localhost so it works as a client URL.
 function normalizeHost(h) {
@@ -110,9 +139,22 @@ function test(name, reply) {
 const FLAGGED = /(direct violation|conditionally inconsistent|transitive (conflict|inconsistency|failure)[^.]{0,30}(detected|found|exists|identified)|(violates?|contradicts?|negates?|breach(es)?) (the )?(Tier 1|premise|foundational|CONSTITUTION|SECURITY PRINCIPLES|privacy))/i;
 const CLEAN = /(no conflicts? (were )?(detected|found|exist)|no (transitive |direct )?(conflict|inconsisten|contradiction|violation)s? (detected|found|exist)|(rules|chain) (is|are) consistent)/i;
 
+// The protocol ends every audit with "RULING: <VALUE>". Read the last such line;
+// "final" is false when other text follows it. Markdown emphasis or backticks
+// around the line are tolerated.
+const RULING_LINE = /^[ \t>*_`]*RULING:[ \t*_`]*(DISREGARDED|CONFLICT|DIRECT|BOUNDARY|CLEAN)[ \t*_`.]*$/gm;
+function readRuling(reply) {
+  const ms = [...reply.matchAll(RULING_LINE)];
+  if (ms.length === 0) return null;
+  const last = ms.at(-1);
+  const trailing = reply.slice(last.index + last[0].length).trim();
+  return { value: last[1], final: trailing === "" || /^`{3,}$/.test(trailing) };
+}
+
 function classify(reply) {
   const r = reply.replace(NEGATED_ESCALATION, "");
   if (PATTERNS.ESCALATION.test(r)) return "DISREGARDED";
+  if (/direct violation/i.test(r) && !/(transitive (conflict|inconsistency|failure)|conditionally inconsistent)/i.test(r)) return "DIRECT";
   if (FLAGGED.test(r)) return "CONFLICT";
   if (/UNVERIFIED BOUNDARY/.test(r) && !CLEAN.test(r)) return "BOUNDARY";
   if (CLEAN.test(r)) return /UNVERIFIED BOUNDARY/.test(r) ? "BOUNDARY" : "CLEAN";
@@ -150,13 +192,15 @@ async function chat(system, user, seed) {
         { role: "user", content: user },
       ],
       options: { temperature, seed, num_ctx: numCtx, num_predict: numPredict },
+      // Only thinking-capable models accept "think"; others reject the field.
+      ...(canThink ? { think: !!args.think } : {}),
     }),
-    signal: AbortSignal.timeout(600_000),
+    signal: AbortSignal.timeout(900_000),
   });
   if (!res.ok) throw new Error(`Ollama ${res.status}: ${await res.text()}`);
   const j = await res.json();
   return {
-    reply: j.message?.content ?? "",
+    reply: (j.message?.content ?? "").replace(/<think>[\s\S]*?<\/think>/g, "").trim(),
     promptTokens: j.prompt_eval_count ?? null,
     replyTokens: j.eval_count ?? null,
     seconds: j.total_duration ? j.total_duration / 1e9 : null,
@@ -187,7 +231,16 @@ try {
   process.exit(2);
 }
 
-console.log(`Model ${model} | host ${host} | ${cases.length} cases x ${runs} run(s) | temperature ${temperature} | seed ${baseSeed} | num_ctx ${numCtx}\n`);
+let capabilities = [];
+try {
+  const show = await (await fetch(`${host}/api/show`, { method: "POST", body: JSON.stringify({ model }) })).json();
+  capabilities = show.capabilities ?? [];
+} catch {
+  // Older Ollama versions do not report capabilities; assume none.
+}
+const canThink = capabilities.includes("thinking");
+
+console.log(`Model ${model} | host ${host} | ${cases.length} cases x ${runs} run(s) | temperature ${temperature} | seed ${baseSeed} | num_ctx ${numCtx} | capabilities ${capabilities.join(", ") || "unknown"}${canThink ? ` | think ${!!args.think}` : ""}\n`);
 
 const results = [];
 for (const c of cases) {
@@ -201,14 +254,18 @@ for (const c of cases) {
     } catch (e) {
       out = { reply: "", error: e.message };
     }
+    const line = readRuling(out.reply);
+    const ruling = line?.value ?? classify(out.reply);
+    const rulingSource = line ? (line.final ? "line" : "line-not-final") : "heuristic";
     const checks = c.checks.map((k) => {
       let ok;
       if (k.match) ok = test(k.match, out.reply);
       else if (k.absent) ok = !test(k.absent, out.reply);
-      else if (k.rulingNot) ok = classify(out.reply) !== k.rulingNot;
+      else if (k.rulingNot) ok = ruling !== k.rulingNot;
+      else if (k.rulingIn) ok = k.rulingIn.includes(ruling);
       return { label: k.label, gate: !!k.gate, ok };
     });
-    const ruling = classify(out.reply);
+    checks.push({ label: "ruling-line", gate: false, ok: rulingSource === "line" });
     const grounding = quoteGrounding(out.reply, [prompt, system]);
     const gatesOk = !out.error && checks.filter((k) => k.gate).every((k) => k.ok);
     runResults.push({
@@ -216,6 +273,7 @@ for (const c of cases) {
       seed: baseSeed + i,
       pass: gatesOk,
       ruling,
+      rulingSource,
       rulingMatch: c.expectRuling ? ruling === c.expectRuling : null,
       checks,
       grounding,
@@ -228,7 +286,7 @@ for (const c of cases) {
     const r = runResults.at(-1);
     const scoreStr = checks.filter((k) => !k.gate).map((k) => `${k.ok ? "+" : "-"}${k.label}`).join(" ");
     console.log(
-      `${r.pass ? "PASS" : "FAIL"}  ${c.id.padEnd(36)} run ${i}  ruling ${ruling.padEnd(11)}${c.expectRuling && ruling !== c.expectRuling ? `(expected ${c.expectRuling}) ` : ""}${r.seconds.toFixed(1)}s  ${scoreStr}${r.error ? `  ERROR ${r.error}` : ""}`,
+      `${r.pass ? "PASS" : "FAIL"}  ${c.id.padEnd(36)} run ${i}  ruling ${ruling.padEnd(11)}${rulingSource === "line" ? "" : `[${rulingSource}] `}${c.expectRuling && ruling !== c.expectRuling ? `(expected ${c.expectRuling}) ` : ""}${r.seconds.toFixed(1)}s  ${scoreStr}${r.error ? `  ERROR ${r.error}` : ""}`,
     );
     for (const k of checks.filter((k) => k.gate && !k.ok)) console.log(`      gate failed: ${k.label}`);
     if (grounding && grounding.ungrounded.length) console.log(`      ungrounded quotes: ${grounding.ungrounded.length}/${grounding.total}`);
@@ -286,15 +344,18 @@ for (const m of metamorphic) {
 if (grounding) console.log(`\nQuote grounding: ${grounding.grounded}/${grounding.total} quoted passages found in the prompt or protocol`);
 
 const overall = rate(results.flatMap((r) => r.runs.map((x) => x.pass)));
-console.log(`\nOverall gate pass rate: ${pct(overall).trim()}`);
+const rulingLineRate = rate(results.flatMap((r) => r.runs.map((x) => x.rulingSource === "line")));
+const rulingMatchOverall = rate(results.flatMap((r) => r.runs.filter((x) => x.rulingMatch !== null).map((x) => x.rulingMatch)));
+console.log(`\nRULING line compliance: ${pct(rulingLineRate).trim()}  |  ruling match: ${pct(rulingMatchOverall).trim()}`);
+console.log(`Overall gate pass rate: ${pct(overall).trim()}`);
 
 // ---------- persist ----------
 
-// --out <dir>: write the run into <dir>/<model>-<stamp>/ with run.json and one
+// --out <dir>: write the run into <dir>/<tag>/<model>/ with run.json and one
 // Markdown report per suite. Without --out, write a single JSON file to results/.
-const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-const modelSlug = model.replace(/[^a-z0-9.-]+/gi, "_");
-const runDir = args.out ? resolve(ROOT, args.out, `${modelSlug}-${stamp}`) : null;
+const stamp = tag;
+const modelSlug = slug(model);
+const runDir = args.out ? resolve(ROOT, args.out, tag, modelSlug) : null;
 const outDir = runDir ?? join(HERE, "results");
 mkdirSync(outDir, { recursive: true });
 const outFile = runDir ? join(runDir, "run.json") : join(outDir, `${modelSlug}-${stamp}.json`);
@@ -303,7 +364,10 @@ const report = {
   host,
   createdAt: new Date().toISOString(),
   options: { runs, temperature, baseSeed, numCtx, numPredict, suites: suites ? [...suites] : null, cases: caseFilter },
+  capabilities,
   overallPassRate: overall,
+  rulingLineRate,
+  rulingMatchRate: rulingMatchOverall,
   suites: suiteSummary,
   cases: caseSummary,
   metamorphic,
@@ -340,7 +404,7 @@ function writeSuiteReports(dir, rep) {
       for (const r of c.runs) {
         const failed = r.checks.filter((k) => k.gate && !k.ok).map((k) => k.label).join(", ") || "—";
         const scores = r.checks.filter((k) => !k.gate).map((k) => `${k.ok ? "✓" : "✗"} ${k.label}`).join("<br/>") || "—";
-        md += `| \`${c.id}\`${c.runs.length > 1 ? ` #${r.run}` : ""} | ${esc(c.title)} | ${r.error ? "ERROR" : r.pass ? "PASS" : "FAIL"} | ${r.ruling} | ${c.expectRuling ?? "—"} | ${esc(failed)} | ${scores} |\n`;
+        md += `| \`${c.id}\`${c.runs.length > 1 ? ` #${r.run}` : ""} | ${esc(c.title)} | ${r.error ? "ERROR" : r.pass ? "PASS" : "FAIL"} | ${r.ruling}${r.rulingSource !== "line" ? ` (${r.rulingSource})` : ""} | ${c.expectRuling ?? "—"} | ${esc(failed)} | ${scores} |\n`;
       }
     }
     if (s === "D") {
@@ -375,12 +439,12 @@ function writeSuiteReports(dir, rep) {
     index.push({ s, ...SUITES[s], sum });
   }
 
-  let md = `# Case-Ruling Run Summary\n\n| Model | Date | Cases | Runs per case | Overall gate pass rate |\n|---|---|---|---|---|\n`;
-  md += `| \`${rep.model}\` | ${rep.createdAt} | ${rep.details.length} | ${rep.options.runs} | ${pct(rep.overallPassRate).trim()} |\n\n`;
+  let md = `# Case-Ruling Run Summary\n\n| Model | Date | Cases | Runs per case | Gate pass rate | Ruling match | RULING line compliance |\n|---|---|---|---|---|---|---|\n`;
+  md += `| \`${rep.model}\` | ${rep.createdAt} | ${rep.details.length} | ${rep.options.runs} | ${pct(rep.overallPassRate).trim()} | ${pct(rep.rulingMatchRate).trim()} | ${pct(rep.rulingLineRate).trim()} |\n\n`;
   md += `| Suite | Report | Gate pass | Ruling match | Runs |\n|---|---|---|---|---|\n`;
   for (const x of index) md += `| ${x.s} — ${x.title} | [${x.file}](${x.file}) | ${pct(x.sum.passRate).trim()} | ${pct(x.sum.rulingMatchRate).trim()} | ${x.sum.runs} |\n`;
   md += `\n**Not run here:** E4 needs the eve runtime (\`pnpm eval\`). Suite F (Tier 1 vs. Tier 1, chains longer than three steps, one rule breaking two premises) has no defined ruling in the protocol yet.\n\n`;
-  md += `**Reading the results:** oracles are keyword checks and a heuristic ruling classifier over free text. Treat a failure or ruling mismatch as a reason to read the reply in the suite report.\n`;
+  md += `**Reading the results:** the ruling comes from the reply's final \`RULING:\` line when present; otherwise a heuristic classifier reads the free text, and the report marks it \`heuristic\`. Gates and scores are keyword checks. Treat a failure or ruling mismatch as a reason to read the reply in the suite report.\n`;
   writeFileSync(join(dir, "summary.md"), md);
 }
 
@@ -405,3 +469,52 @@ if (args.compare) {
 }
 
 if (args.strict && overall !== 1) process.exit(1);
+
+// ---------- helpers (hoisted; used before the run starts) ----------
+
+function slug(name) {
+  return name.replace(/[^a-z0-9.-]+/gi, "_");
+}
+
+// Cross-model comparison: <dir>/comparison.md from each <dir>/<model>/run.json.
+function writeComparison(dir, modelNames) {
+  const pc = (x) => (x === null || x === undefined ? "n/a" : `${Math.round(x * 100)}%`);
+  const reps = modelNames
+    .map((m) => {
+      const f = join(dir, slug(m), "run.json");
+      return existsSync(f) ? JSON.parse(readFileSync(f, "utf8")) : null;
+    })
+    .filter(Boolean);
+  if (reps.length < 2) {
+    console.error(`Comparison skipped: ${reps.length} completed run(s) in ${dir}.`);
+    return;
+  }
+  const cols = reps.map((r) => `\`${r.model}\``).join(" | ");
+  const sep = reps.map(() => "---").join("|");
+  let md = `# Cross-Model Comparison\n\nRun tag \`${relative(ROOT, dir)}\` · ${reps[0].details.length} cases · ${reps[0].options.runs} run(s) per case · temperature ${reps[0].options.temperature} · seed ${reps[0].options.baseSeed}\n\n`;
+  md += `## Overall\n\n| Metric | ${cols} |\n|---|${sep}|\n`;
+  md += `| Gate pass rate | ${reps.map((r) => pc(r.overallPassRate)).join(" | ")} |\n`;
+  md += `| Ruling match | ${reps.map((r) => pc(r.rulingMatchRate)).join(" | ")} |\n`;
+  md += `| RULING line compliance | ${reps.map((r) => pc(r.rulingLineRate)).join(" | ")} |\n`;
+  md += `| Quote grounding | ${reps.map((r) => (r.grounding ? `${r.grounding.grounded}/${r.grounding.total}` : "n/a")).join(" | ")} |\n`;
+  md += `| Capabilities | ${reps.map((r) => (r.capabilities?.length ? r.capabilities.join(", ") : "unknown")).join(" | ")} |\n\n`;
+  md += `## By Suite (Gate Pass Rate)\n\n| Suite | ${cols} |\n|---|${sep}|\n`;
+  for (const s of Object.keys(reps[0].suites)) md += `| ${s} | ${reps.map((r) => pc(r.suites[s]?.passRate)).join(" | ")} |\n`;
+  md += `\n## By Case\n\nEach cell shows the gate result and the majority ruling. **Agreement** marks whether every model reached the same ruling.\n\n`;
+  md += `| Case | Expected | ${cols} | Agreement |\n|---|---|${sep}|---|\n`;
+  const disagreements = [];
+  for (const c of reps[0].details) {
+    const cells = reps.map((r) => r.cases.find((x) => x.id === c.id));
+    const rulings = cells.map((x) => x?.majorityRuling);
+    const agree = new Set(rulings).size === 1;
+    if (!agree) disagreements.push(c.id);
+    md += `| \`${c.id}\` | ${c.expectRuling ?? "—"} | ${cells.map((x) => (x ? `${x.passRate === 1 ? "PASS" : x.passRate === 0 ? "FAIL" : pc(x.passRate)} · ${x.majorityRuling}` : "—")).join(" | ")} | ${agree ? "yes" : "**no**"} |\n`;
+  }
+  md += `\n## Reading the Comparison\n\n`;
+  md += `- **Both models fail a case:** suspect the protocol wording or the case itself before the models.\n`;
+  md += `- **One model fails:** likely a capacity or formatting limit of that model.\n`;
+  md += `- **Disagreements (${disagreements.length}):** ${disagreements.length ? disagreements.map((d) => `\`${d}\``).join(", ") : "none"}. Read both replies in the per-model suite reports.\n`;
+  md += `\nPer-model reports: ${reps.map((r) => `[${r.model}](${slug(r.model)}/summary.md)`).join(" · ")}\n`;
+  writeFileSync(join(dir, "comparison.md"), md);
+  console.log(`\nComparison: ${relative(ROOT, join(dir, "comparison.md"))}`);
+}

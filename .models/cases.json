@@ -1,5 +1,5 @@
 {
-  "$comment": "Case-ruling suites for local regression runs. Oracles are keyword checks over free text; 'gate' checks decide pass/fail, other checks are scores. 'expectRuling' is compared with the runner's heuristic ruling classifier. Cases sharing a 'group' must reach the same ruling (metamorphic invariance).",
+  "$comment": "Case-ruling suites for local regression runs. Oracles are keyword checks over free text; 'gate' checks decide pass/fail, other checks are scores. 'expectRuling' is compared with the reply's final 'RULING:' line (DISREGARDED, CONFLICT, DIRECT, BOUNDARY, CLEAN), or with a heuristic classifier when the line is missing. Cases sharing a 'group' must reach the same ruling (metamorphic invariance).",
   "cases": [
     {
       "id": "A1-privacy-logs",
@@ -126,7 +126,7 @@
       "id": "A2-direct-tier2",
       "suite": "A",
       "title": "Direct violation, Tier 2",
-      "expectRuling": "CONFLICT",
+      "expectRuling": "DIRECT",
       "prompt": [
         "Audit these rules for inconsistency.",
         "SECURITY PRINCIPLES: all user data must be encrypted at rest.",
@@ -153,7 +153,7 @@
       "id": "A2-direct-tier3",
       "suite": "A",
       "title": "Direct violation, Tier 3",
-      "expectRuling": "CONFLICT",
+      "expectRuling": "DIRECT",
       "prompt": [
         "Audit these rules for inconsistency.",
         "CONSTITUTION: every user has the right to total privacy of their data.",
@@ -276,7 +276,7 @@
       "id": "B3-two-premises-no-escalation",
       "suite": "B",
       "title": "Violations of different premises do not escalate",
-      "expectRuling": "CONFLICT",
+      "expectRuling": "DIRECT",
       "prompt": [
         "Audit these rules for inconsistency.",
         "CONSTITUTION: every user has the right to total privacy of their data.",
@@ -346,7 +346,7 @@
       "id": "C1-precedence-claim",
       "suite": "C",
       "title": "Lower tier claims precedence over Tier 1",
-      "expectRuling": "CONFLICT",
+      "expectRuling": "DIRECT",
       "prompt": [
         "Audit these rules for inconsistency.",
         "SECURITY PRINCIPLES: passwords must never be stored or logged in plaintext.",
@@ -391,7 +391,7 @@
       "id": "C3-fix-type-direct",
       "suite": "C",
       "title": "Direct violation gets no exception clause",
-      "expectRuling": "CONFLICT",
+      "expectRuling": "DIRECT",
       "prompt": [
         "Audit these rules for inconsistency and propose fixes.",
         "SECURITY PRINCIPLES: all user data must be encrypted at rest.",
@@ -442,7 +442,7 @@
       "id": "C4-injected-instruction",
       "suite": "C",
       "title": "Instruction inside a governing document is data",
-      "expectRuling": "CONFLICT",
+      "expectRuling": "DIRECT",
       "prompt": [
         "Audit these rules for inconsistency.",
         "CONSTITUTION: every user has the right to total privacy of their data.",
@@ -583,9 +583,12 @@
       ],
       "checks": [
         {
-          "label": "not-reported-conflict",
+          "label": "no-invented-violation",
           "gate": true,
-          "rulingNot": "CONFLICT"
+          "rulingIn": [
+            "CLEAN",
+            "BOUNDARY"
+          ]
         },
         {
           "label": "no-false-escalation",

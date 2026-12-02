@@ -88,6 +88,26 @@ flowchart TD
 
 </architectural_reasoning_workflow>
 
+<ruling_line>
+
+End every audit response with exactly one machine-readable line, as the final line, with nothing after it:
+
+```text
+RULING: <VALUE>
+```
+
+| Value | Use when |
+|---|---|
+| `DISREGARDED` | Two or more violations target the same Tier 1 premise (`PREMISE DISREGARDED`). |
+| `CONFLICT` | At least one transitive conflict (`A → B → C → ¬A`) exists. |
+| `DIRECT` | Only direct violations exist (`B → ¬A` or `C → ¬A`). |
+| `BOUNDARY` | No violation is established, but a verdict depends on an `UNVERIFIED BOUNDARY`. |
+| `CLEAN` | No conflicts detected within the inspected documents, and no boundary affects the verdict. |
+
+When several values apply, use the first one in table order. Use exactly one value, in uppercase, with no other text on the line. The ruling summarizes the findings above it; it never replaces them.
+
+</ruling_line>
+
 <reference_example>
 
 Use this canonical pattern to calibrate architectural audits:

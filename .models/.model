@@ -1,1 +1,3 @@
+# One Ollama model per line; the runner tests each in turn.
 phi3.5
+qwen3:4b
