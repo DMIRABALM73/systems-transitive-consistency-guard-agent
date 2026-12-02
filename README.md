@@ -49,13 +49,32 @@ In the example above, Lex Superior blocks raw public exposure of access logs tha
 | File | Holds |
 |---|---|
 | [`agent/instructions.md`](agent/instructions.md) | The protocol the agent follows: tiers, conflict detection, resolution, workflow and the reference example. |
-| [`agent/agent.ts`](agent/agent.ts) | The model (`google/gemini-2.5-flash-lite`), reasoning level and compaction. |
+| [`agent/agent.ts`](agent/agent.ts) | The model selection (read from `AGENT_MODEL`), reasoning level and compaction. |
+| [`evals/`](evals) | Starter evals for the protocol. |
+
+## Model
+
+The agent is model-agnostic: no model is built in, and you select it. Set `AGENT_MODEL` to an AI Gateway model ID of the form `<provider>/<model>`. Without it, a turn fails with a message that says so. To call a provider directly instead, edit `agent/agent.ts`; eve's agent configuration docs show how.
+
+What the agent finds depends on the model you pick, so run the evals again when you change it.
 
 ## Limits
 
 - The check is carried out by the model following its instructions. It is not a formal verifier, and it can miss a chain or report one that does not exist. Treat a finding as a lead to review, and a clean result as no evidence of absence.
 - It reads only the documents it is given. A rule that is not written down in the workspace cannot take part in a chain.
 - Which document belongs to which tier is decided by the protocol's list above. A workspace that names its documents differently needs that mapping stated.
+- A small model can miss a multi-step chain that a larger one finds. The model is your choice, and so is the trade-off between cost and thoroughness.
+
+## Evals
+
+`evals/transitive-chain.eval.ts` holds two starter cases, run with `pnpm eval`. They need `AGENT_MODEL` and that model's credentials in the environment.
+
+| Case | Rules given | Checked |
+|---|---|---|
+| `privacy-logs` | The privacy example: a privacy right, a rule to log who reads each file, and a rule that makes the logs public. | The reply notices the conflict and the public exposure (gates). It proposes a mitigation such as hashing or redaction (a score, fatal only under `--strict`). |
+| `encrypted-backups` | A consistent chain: encrypted data, encrypted backups, restore tests inside the same boundary. | The reply does not report a conflict (a score, fatal only under `--strict`). This is the control for false positives. |
+
+The checks look for words in a free-text reply, so a miss means "read the reply", not "the agent is wrong". Treat the first runs as calibration, and add cases from your own rule sets.
 
 ## Deployment
 
@@ -63,6 +82,7 @@ The agent is served through the web chat in `app/`, at `/` and `/s`. The chat an
 
 | Variable | Needed for |
 |---|---|
+| `AGENT_MODEL` | The model the agent runs on. Required (see [Model](#model)). |
 | `BETTER_AUTH_SECRET` | Signing the session. Required outside development. |
 | `VERCEL_APP_CLIENT_ID` | The Vercel app used for sign-in. Required outside development. |
 | `VERCEL_APP_CLIENT_SECRET` | Sign-in with the default method, `client_secret_post`. |
