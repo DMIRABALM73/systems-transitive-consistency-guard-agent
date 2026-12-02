@@ -21,7 +21,8 @@ const mono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "systems-transitive-consistency-guard",
-  description: "A Next.js starter for eve agents with AI Elements.",
+  description:
+    "Checks governing rules for transitive inconsistency, using Lex Superior and Defeasible Logic.",
 };
 
 // The page and Eve routes validate the generated app's Better Auth session.
