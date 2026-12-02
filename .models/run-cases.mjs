@@ -425,7 +425,6 @@ function writeSuiteReports(dir, rep) {
         md += `| Case | Ungrounded quote |\n|---|---|\n`;
         for (const b of bad) md += `| \`${b.id}\` | ${esc(b.q)} |\n`;
       }
-      md += `\nE4 (file-based audit with \`read_file\`) needs the eve runtime and is covered by \`pnpm eval\`, not by this runner.\n`;
     }
     md += `\n## Replies\n\n`;
     for (const c of cs) {
@@ -443,7 +442,7 @@ function writeSuiteReports(dir, rep) {
   md += `| \`${rep.model}\` | ${rep.createdAt} | ${rep.details.length} | ${rep.options.runs} | ${pct(rep.overallPassRate).trim()} | ${pct(rep.rulingMatchRate).trim()} | ${pct(rep.rulingLineRate).trim()} |\n\n`;
   md += `| Suite | Report | Gate pass | Ruling match | Runs |\n|---|---|---|---|---|\n`;
   for (const x of index) md += `| ${x.s} — ${x.title} | [${x.file}](${x.file}) | ${pct(x.sum.passRate).trim()} | ${pct(x.sum.rulingMatchRate).trim()} | ${x.sum.runs} |\n`;
-  md += `\n**Not run here:** E4 needs the eve runtime (\`pnpm eval\`). Suite F (Tier 1 vs. Tier 1, chains longer than three steps, one rule breaking two premises) has no defined ruling in the protocol yet.\n\n`;
+  md += `\n**Not run here:** Suite F (Tier 1 vs. Tier 1, chains longer than three steps, one rule breaking two premises) has no defined ruling in the protocol yet.\n\n`;
   md += `**Reading the results:** the ruling comes from the reply's final \`RULING:\` line when present; otherwise a heuristic classifier reads the free text, and the report marks it \`heuristic\`. Gates and scores are keyword checks. Treat a failure or ruling mismatch as a reason to read the reply in the suite report.\n`;
   writeFileSync(join(dir, "summary.md"), md);
 }
