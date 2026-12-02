@@ -1,0 +1,17 @@
+{
+  "$comment": "Local LLM settings for the case-ruling suite. 'provider' is 'ollama' (native API: context window and thinking control) or 'openai' (any OpenAI-compatible server: LM Studio, llama.cpp, vLLM, Ollama /v1). Environment variables RULINGS_PROVIDER, RULINGS_BASE_URL, RULINGS_MODELS (comma-separated), and RULINGS_API_KEY override these values; CLI flags override both.",
+  "provider": "ollama",
+  "baseUrl": "http://localhost:11434",
+  "models": ["phi3.5", "qwen3:4b"],
+  "options": {
+    "temperature": 0,
+    "seed": 42,
+    "contextWindow": 8192,
+    "maxTokens": 4096,
+    "runs": 1
+  },
+  "regression": {
+    "baselineDir": "baselines",
+    "resultsDir": "results"
+  }
+}

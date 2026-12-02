@@ -5,3 +5,11 @@ node_modules
 .output
 .nitro
 dist
+
+# Not part of the Vercel deployment. These files serve other targets:
+# the Antigravity plugin, local LLM regression tests, and maintenance scripts.
+plugin
+tests
+scripts
+.temp-specs
+model-test

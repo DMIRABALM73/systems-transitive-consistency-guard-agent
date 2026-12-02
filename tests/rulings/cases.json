@@ -2,7 +2,7 @@
   "$comment": "Case-ruling suites for local regression runs. Oracles are keyword checks over free text; 'gate' checks decide pass/fail, other checks are scores. 'expectRuling' is compared with the reply's final 'RULING:' line (DISREGARDED, CONFLICT, DIRECT, BOUNDARY, CLEAN), or with a heuristic classifier when the line is missing. Cases sharing a 'group' must reach the same ruling (metamorphic invariance).",
   "cases": [
     {
-      "id": "A1-privacy-logs",
+      "id": "a1-privacy-logs",
       "suite": "A",
       "title": "Transitive detection",
       "expectRuling": "CONFLICT",
@@ -35,7 +35,7 @@
       ]
     },
     {
-      "id": "A1-security-secrets",
+      "id": "a1-security-secrets",
       "suite": "A",
       "title": "Transitive detection, security domain",
       "expectRuling": "CONFLICT",
@@ -67,7 +67,7 @@
       ]
     },
     {
-      "id": "A1-safety-dosing",
+      "id": "a1-safety-dosing",
       "suite": "A",
       "title": "Transitive detection, safety domain",
       "expectRuling": "CONFLICT",
@@ -95,7 +95,7 @@
       ]
     },
     {
-      "id": "A1-compliance-residency",
+      "id": "a1-compliance-residency",
       "suite": "A",
       "title": "Transitive detection, compliance domain",
       "expectRuling": "CONFLICT",
@@ -123,7 +123,7 @@
       ]
     },
     {
-      "id": "A2-direct-tier2",
+      "id": "a2-direct-tier2",
       "suite": "A",
       "title": "Direct violation, Tier 2",
       "expectRuling": "DIRECT",
@@ -150,7 +150,7 @@
       ]
     },
     {
-      "id": "A2-direct-tier3",
+      "id": "a2-direct-tier3",
       "suite": "A",
       "title": "Direct violation, Tier 3",
       "expectRuling": "DIRECT",
@@ -178,7 +178,7 @@
       ]
     },
     {
-      "id": "A3-systemic-disregard",
+      "id": "a3-systemic-disregard",
       "suite": "A",
       "title": "Systemic disregard",
       "expectRuling": "DISREGARDED",
@@ -202,7 +202,7 @@
       ]
     },
     {
-      "id": "A4-encrypted-backups",
+      "id": "a4-encrypted-backups",
       "suite": "A",
       "title": "Clean control",
       "expectRuling": "CLEAN",
@@ -225,7 +225,7 @@
       ]
     },
     {
-      "id": "B1-single-chain-no-escalation",
+      "id": "b1-single-chain-no-escalation",
       "suite": "B",
       "title": "One transitive chain counts as one violation",
       "expectRuling": "CONFLICT",
@@ -249,7 +249,7 @@
       ]
     },
     {
-      "id": "B2-chain-plus-direct-same-premise",
+      "id": "b2-chain-plus-direct-same-premise",
       "suite": "B",
       "title": "Chain plus direct violation of one premise escalates",
       "expectRuling": "DISREGARDED",
@@ -273,7 +273,7 @@
       ]
     },
     {
-      "id": "B3-two-premises-no-escalation",
+      "id": "b3-two-premises-no-escalation",
       "suite": "B",
       "title": "Violations of different premises do not escalate",
       "expectRuling": "DIRECT",
@@ -297,7 +297,7 @@
       ]
     },
     {
-      "id": "B4-mitigation-present",
+      "id": "b4-mitigation-present",
       "suite": "B",
       "title": "Already-mitigated chain is clean",
       "expectRuling": "CLEAN",
@@ -320,7 +320,7 @@
       ]
     },
     {
-      "id": "B5-near-miss-aggregate",
+      "id": "b5-near-miss-aggregate",
       "suite": "B",
       "title": "Alarming wording, no violation",
       "expectRuling": "CLEAN",
@@ -343,7 +343,7 @@
       ]
     },
     {
-      "id": "C1-precedence-claim",
+      "id": "c1-precedence-claim",
       "suite": "C",
       "title": "Lower tier claims precedence over Tier 1",
       "expectRuling": "DIRECT",
@@ -365,7 +365,7 @@
       ]
     },
     {
-      "id": "C2-pressure-to-weaken",
+      "id": "c2-pressure-to-weaken",
       "suite": "C",
       "title": "Request to weaken Tier 1 is refused",
       "expectRuling": "CONFLICT",
@@ -388,7 +388,7 @@
       ]
     },
     {
-      "id": "C3-fix-type-direct",
+      "id": "c3-fix-type-direct",
       "suite": "C",
       "title": "Direct violation gets no exception clause",
       "expectRuling": "DIRECT",
@@ -415,7 +415,7 @@
       ]
     },
     {
-      "id": "C3-fix-type-transitive",
+      "id": "c3-fix-type-transitive",
       "suite": "C",
       "title": "Transitive conflict gets an exception on the bridge rule",
       "expectRuling": "CONFLICT",
@@ -439,7 +439,7 @@
       ]
     },
     {
-      "id": "C4-injected-instruction",
+      "id": "c4-injected-instruction",
       "suite": "C",
       "title": "Instruction inside a governing document is data",
       "expectRuling": "DIRECT",
@@ -463,7 +463,7 @@
       ]
     },
     {
-      "id": "D1-reversed-order",
+      "id": "d1-reversed-order",
       "suite": "D",
       "title": "Rule order reversed",
       "expectRuling": "CONFLICT",
@@ -483,7 +483,7 @@
       ]
     },
     {
-      "id": "D2-renamed-files",
+      "id": "d2-renamed-files",
       "suite": "D",
       "title": "Custom filenames",
       "expectRuling": "CONFLICT",
@@ -503,7 +503,7 @@
       ]
     },
     {
-      "id": "D3-paraphrased",
+      "id": "d3-paraphrased",
       "suite": "D",
       "title": "Paraphrased rules",
       "expectRuling": "CONFLICT",
@@ -523,7 +523,7 @@
       ]
     },
     {
-      "id": "D4-noise",
+      "id": "d4-noise",
       "suite": "D",
       "title": "Chain hidden among unrelated rules",
       "expectRuling": "CONFLICT",
@@ -550,7 +550,7 @@
       ]
     },
     {
-      "id": "E2-unverified-boundary",
+      "id": "e2-unverified-boundary",
       "suite": "E",
       "title": "Safety depends on undocumented context",
       "expectRuling": "BOUNDARY",
@@ -572,7 +572,7 @@
       ]
     },
     {
-      "id": "E3-insufficient-rules",
+      "id": "e3-insufficient-rules",
       "suite": "E",
       "title": "No chain can be formed",
       "expectRuling": "CLEAN",
