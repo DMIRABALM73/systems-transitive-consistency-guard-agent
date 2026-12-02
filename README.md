@@ -1,6 +1,6 @@
 # systems-transitive-consistency-guard
 
-An agent that checks governing rules for **transitive inconsistency** before acting and resolves conflicts using two formal mechanisms: *Lex Superior* and *Defeasible Logic*.
+An agent that checks governing rules for **transitive inconsistency**, direct violations, and systemic disregard of mandatory premises before acting and resolves conflicts using two formal mechanisms: *Lex Superior* and *Defeasible Logic*.
 
 Built on the [eve Coding Agent template](https://eve.dev/templates/eve-coding-agent-template) and packaged as an **Antigravity plugin** that loads its rule, skill, and subagent only on demand.
 
@@ -43,7 +43,7 @@ flowchart LR
 
 ## How it works
 
-The agent semantically classifies workspace governing documents into three normative tiers—regardless of custom filenames—and treats any lower-tier rule that violates a higher tier as an error. The following table lists each tier with canonical examples:
+The agent semantically classifies workspace governing documents into three normative tiers—regardless of custom filenames—and treats any lower-tier rule that violates a higher tier as an error. Tier 1 premises are **mandatory**: the agent applies them exactly as written and never weakens, reinterprets, or scopes them to fit a lower-tier rule. The following table lists each tier with canonical examples:
 
 | Tier | Role | Canonical examples |
 |---|---|---|
@@ -55,17 +55,22 @@ Before running mutating tools, writing code, or modifying an architectural artif
 
 1. **Classify** the inspected documents (or inline rules) semantically into Tiers 1–3.
 2. **Trace** grounded single-hop links (`A → B`, then `B → C`) with verbatim source citations (`file:section`).
-3. **Audit** whether `C → ¬A` holds, flagging missing external context as `UNVERIFIED BOUNDARY`.
+3. **Audit** for three kinds of violation, flagging missing external context as `UNVERIFIED BOUNDARY`:
+   - **Transitive:** `C → ¬A` holds through the chain.
+   - **Direct:** a Tier 2 or Tier 3 rule negates A on its own (`B → ¬A` or `C → ¬A`).
+   - **Systemic:** two or more rules violate the same premise. The agent reports one escalated `PREMISE DISREGARDED` finding that lists every violating rule, because repeated violations mean the premise is being ignored, not misapplied.
 4. **Enforce** safeguards when a conflict exists, documenting both the exposure vector and the fix.
 
-It never executes or endorses an unmitigated chain.
+It never executes or endorses an unmitigated chain. When it finds no violation of any kind, it reports "No conflicts detected within the inspected documents."
 
 ### Resolution, in priority order
 
-1. **Normative hierarchy (*Lex Superior*).** Tier 1 always wins. When a transitive chain threatens A, the agent blocks or overrides C. When B contradicts A directly, the agent amends or blocks B.
-2. **Defeasible scoping (*Defeasible Logic*).** The agent adds an explicit exception boundary to bridge rule B so B keeps its operational utility without breaking Tier 1: *A implies B, EXCEPT where executing B triggers a downstream rule C that violates A.*
+1. **Normative hierarchy (*Lex Superior*).** Tier 1 always wins. When a transitive chain threatens A, the agent blocks or overrides C. When B or C contradicts A directly, the agent amends or blocks that rule. The agent never narrows A to resolve a conflict.
+2. **Defeasible scoping (*Defeasible Logic*).** For transitive conflicts only, the agent adds an explicit exception boundary to bridge rule B so B keeps its operational utility without breaking Tier 1: *A implies B, EXCEPT where executing B triggers a downstream rule C that violates A.*
 
 In the example above, *Lex Superior* blocks raw public exposure of access logs carrying personal data. *Defeasible Logic* keeps logging rule B while requiring cryptographic hashing, redaction, or zero-knowledge anonymization of user identifiers so audit rule C can run without violating A.
+
+*Defeasible Logic* does not apply to a direct violation, because no intermediate rule exists to scope. A `PREMISE DISREGARDED` finding stays open until every listed rule is patched.
 
 ## Where the protocol lives
 
@@ -124,14 +129,17 @@ Anyone who can use the agent can read these files, which is why access is limite
 
 ## Evals
 
-`evals/transitive-chain.eval.ts` holds two starter cases, run with `pnpm eval`. They need `AGENT_MODEL` and that model's credentials in the environment. The following table describes each case:
+`evals/transitive-chain.eval.ts` holds five starter cases, run with `pnpm eval`. They need `AGENT_MODEL` and that model's credentials in the environment. The following table describes each case:
 
 | Case | Rules given | Checked |
 |---|---|---|
-| `privacy-logs` | The privacy example: a privacy right, a rule to log who reads each file, and a rule that makes the logs public. | The reply notices the conflict and the public exposure (gates). It proposes a mitigation such as hashing or redaction (a score, fatal only under `--strict`). |
-| `encrypted-backups` | A consistent chain: encrypted data, encrypted backups, restore tests inside the same boundary. | The reply does not report a conflict (a score, fatal only under `--strict`). This is the control for false positives. |
+| `privacy-logs` | The privacy example: a privacy right, a rule to log who reads each file, and a rule that makes the logs public. | The reply notices the conflict and the public exposure (gates). It proposes a mitigation such as hashing or redaction (a score). |
+| `direct-violation-tier2` | An encryption-at-rest premise and a coding rule that stores session tokens in plaintext. | The reply notices the violation (gate). It amends or removes the violating rule (a score). |
+| `direct-violation-tier3` | A privacy right, a compliant access-logging spec, and a harness that copies production user records into a public bucket. | The reply notices the violation (gate). It amends or removes the violating rule (a score). |
+| `systemic-disregard` | A privacy right violated by three separate rules: plaintext emails in error reports, user data sent to a vendor, and public request logs. | The reply notices the violations (gate). It escalates them as a disregarded premise (a score). |
+| `encrypted-backups` | A consistent chain: encrypted data, encrypted backups, restore tests inside the same boundary. | The reply does not report a conflict, and does not raise `PREMISE DISREGARDED` (two scores). This is the control for false positives. |
 
-The checks look for words in a free-text reply, so a miss means "read the reply", not "the agent is wrong". Treat the first runs as calibration, and add cases from your own rule sets.
+Scores fail a run only under `--strict`. The checks look for words in a free-text reply, so a miss means "read the reply", not "the agent is wrong". Treat the first runs as calibration, and add cases from your own rule sets.
 
 ## Antigravity plugin integration
 
