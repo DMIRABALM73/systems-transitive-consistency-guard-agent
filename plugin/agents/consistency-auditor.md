@@ -20,7 +20,7 @@ Operate strictly as a **read-only architectural verifier**. Inspect target works
 
 This subagent has no discovery tools (`glob`, `grep`). The delegating agent must pass an explicit list of file paths to inspect. Report any referenced document that is not in that list, or that cannot be read, as an `UNVERIFIED BOUNDARY`; never infer its contents.
 
-@[core-protocol](../agent/instructions.md)
+@[core-protocol](../core-protocol.md)
 
 ## Output Contract for Context Fixing
 

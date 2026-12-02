@@ -90,12 +90,14 @@ The following table lists the files that define the protocol and its delivery su
 |---|---|
 | [`agent/instructions.md`](agent/instructions.md) | Model-agnostic core protocol: semantic tiers, single-hop conflict detection, epistemic boundaries, resolution, workflow, and reference example. |
 | [`agent/agent.ts`](agent/agent.ts) | Model selection (read from `AGENT_MODEL`), reasoning level, and compaction for the `eve` runtime. |
-| [`.antigravity-plugin/plugin.json`](.antigravity-plugin/plugin.json) | Antigravity plugin manifest (`transitive-consistency-guard`). |
-| [`rules/transitive-consistency-guard.md`](rules/transitive-consistency-guard.md) | Glob-scoped guardrail rule loaded only when touching governance, spec, prompt, ADR, CI workflow, or harness files. Requires user approval before any patch is written. |
-| [`skills/audit-rule-chain/SKILL.md`](skills/audit-rule-chain/SKILL.md) | Progressive-disclosure `/audit-rule-chain` audit and context-fixing workflow (with on-demand [`references/canonical-chains.md`](skills/audit-rule-chain/references/canonical-chains.md)). |
-| [`agents/consistency-auditor.md`](agents/consistency-auditor.md) | Isolated read-only subagent (`read_file` only, `inheritMcp: false`) sharing `agent/instructions.md` through `@[core-protocol]`. It has no discovery tools, so the delegating agent must pass explicit file paths. |
+| [`plugin/.antigravity-plugin/plugin.json`](plugin/.antigravity-plugin/plugin.json) | Antigravity plugin manifest (`transitive-consistency-guard`). |
+| [`plugin/core-protocol.md`](plugin/core-protocol.md) | Synced copy of `agent/instructions.md`, so the plugin is self-contained. Refresh it with `pnpm plugin:sync`; the test suite fails when it drifts. |
+| [`plugin/rules/transitive-consistency-guard.md`](plugin/rules/transitive-consistency-guard.md) | Glob-scoped guardrail rule loaded only when touching governance, spec, prompt, ADR, CI workflow, or harness files. Requires user approval before any patch is written. |
+| [`plugin/skills/audit-rule-chain/SKILL.md`](plugin/skills/audit-rule-chain/SKILL.md) | Progressive-disclosure `/audit-rule-chain` audit and context-fixing workflow (with on-demand [`references/canonical-chains.md`](plugin/skills/audit-rule-chain/references/canonical-chains.md)). |
+| [`plugin/agents/consistency-auditor.md`](plugin/agents/consistency-auditor.md) | Isolated read-only subagent (`read_file` only, `inheritMcp: false`) that loads `plugin/core-protocol.md` through `@[core-protocol]`. It has no discovery tools, so the delegating agent must pass explicit file paths. |
 | [`evals/`](evals) | Deployment evals for the `eve` runtime, run against the AI Gateway model before a Vercel release. |
-| [`.models/`](.models) | Local case-ruling runner, cases, and model list for regression checks against Ollama. |
+| [`tests/rulings/`](tests/rulings) | Case-ruling regression suite for local LLMs: runner, cases, configuration, and committed baselines. |
+| [`scripts/sync-plugin-protocol.mjs`](scripts/sync-plugin-protocol.mjs) | Copies the core protocol into the plugin (`pnpm plugin:sync`), or checks that the copy matches (`--check`). |
 
 ## Model
 
@@ -129,7 +131,7 @@ The snapshot contains the following files:
 
 `SOURCE.md` in that folder records the commit they were read from and what the snapshot leaves out: the protocol, the decision records, the specs, and the security notes. The files are a copy and do not follow the project; refresh them by copying again and updating `SOURCE.md`.
 
-Anyone who can use the agent can read these files, which is why access is limited by `ALLOWED_EMAILS` (see [Deployment](#deployment)).
+Anyone who can use the agent can read these files, which is why access is limited by `ALLOWED_EMAILS` (see [Vercel deployment](#vercel-deployment)).
 
 ## Limitations
 
@@ -144,28 +146,47 @@ The protocol is tested in two places, each with a distinct purpose:
 
 | Suite | Where it runs | Purpose |
 |---|---|---|
-| [Local case rulings](#local-case-rulings) | Your machine, against local Ollama models | Day-to-day regression checks after every protocol edit. |
+| [Local case rulings](#local-case-rulings) | Your machine, against any local LLM server | Regression checks after every protocol edit. Required before merging a protocol change. |
 | [Deployment evals](#deployment-evals) | The `eve` runtime, against the AI Gateway model the Vercel deployment uses | Release validation of the deployed configuration, including tool restrictions. |
 
 ### Local case rulings
 
-`.models/run-cases.mjs` sends each case in `.models/cases.json` to a local [Ollama](https://ollama.com) model, with `agent/instructions.md` as the system prompt. It needs no installed dependencies, only Node.js and a running Ollama server.
+`tests/rulings/run.mjs` sends each case in `tests/rulings/cases.json` to one or more local models, with `agent/instructions.md` as the system prompt. It needs no installed dependencies, only Node.js and a local model server.
+
+The runner is model- and server-agnostic. Set the server and models in [`tests/rulings/config.json`](tests/rulings/config.json), or override them with environment variables or flags:
+
+| Setting | `config.json` | Environment variable | Flag |
+|---|---|---|---|
+| Server type: `ollama` (native API) or `openai` (any OpenAI-compatible server, such as LM Studio, llama.cpp, vLLM, or Hugging Face TGI) | `provider` | `RULINGS_PROVIDER` | `--provider` |
+| Server URL | `baseUrl` | `RULINGS_BASE_URL` | `--base-url` |
+| Models to test, one after another | `models` | `RULINGS_MODELS` (comma-separated) | `--model` |
+| API key, if the server needs one | — | `RULINGS_API_KEY` | — |
 
 ```bash
-# Run every model listed in .models/.model and write reports to model-test/
-pnpm eval:local --out model-test
+# Run every configured model and compare each with its committed baseline
+pnpm test:rulings
 
-# Compare a run with an earlier baseline
-node .models/run-cases.mjs --out model-test --compare model-test/<tag>/<model>/run.json
+# Run one suite on one model, printing each reply
+node tests/rulings/run.mjs --model qwen3:4b --suite C --verbose
+
+# Use an OpenAI-compatible server instead of Ollama
+RULINGS_PROVIDER=openai RULINGS_BASE_URL=http://localhost:1234/v1 RULINGS_MODELS=my-model pnpm test:rulings
+
+# Accept the current results as the new baseline after an intended change
+node tests/rulings/run.mjs --update-baseline
 ```
 
-The 24 cases cover five suites: core rulings (A), boundary tests (B), mandatory Tier 1 (C), metamorphic invariance (D), and evidence and uncertainty (E). Each run writes one Markdown report per suite, a summary, and, when several models run, a cross-model comparison. The verdict is read from the reply's `RULING:` line.
+The 24 cases cover five suites: core rulings (A), boundary tests (B), mandatory Tier 1 (C), metamorphic invariance (D), and evidence and uncertainty (E). The verdict is read from the reply's `RULING:` line.
+
+Each run writes to `tests/rulings/results/<tag>/<model>/` (ignored by Git): `summary.md`, one report per suite (`suite-a-core-rulings.md` through `suite-e-evidence-and-uncertainty.md`), and `run.json`. When several models run, `comparison.md` sits next to the model folders.
+
+**Regression rule:** `tests/rulings/baselines/<model>.json` holds the accepted results for each model. `pnpm test:rulings` exits with code 1 when any suite pass rate or case pass rate falls below its baseline. Before merging a change to `agent/instructions.md` or `plugin/`, run `pnpm plugin:sync` and `pnpm test:rulings`. Update a baseline only for an intended change, and commit it with that change.
 
 This runner tests the protocol and the model only. It does not run the `eve` runtime, so it cannot check tools or tool restrictions; the deployment evals cover those.
 
 ### Deployment evals
 
-`evals/transitive-chain.eval.ts` holds five cases for the `eve` runtime, run with `pnpm eval`. Use them to validate the Vercel deployment: they run against the AI Gateway model that `AGENT_MODEL` selects, and they need that model's credentials in the environment. They cannot run against a local Ollama model. The following table describes each case:
+`evals/protocol-rulings.eval.ts` holds five cases for the `eve` runtime, run with `pnpm eval`. Use them to validate the Vercel deployment: they run against the AI Gateway model that `AGENT_MODEL` selects, and they need that model's credentials in the environment. They cannot run against a local model. The following table describes each case:
 
 | Case | Rules given | Checked |
 |---|---|---|
@@ -179,17 +200,19 @@ Every case also checks that the reply's final `RULING:` line matches the expecte
 
 ## Antigravity plugin integration
 
-This repository also ships as an **Antigravity plugin** (`.antigravity-plugin/plugin.json`) for context fixing across `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, specs, and test harnesses in the Antigravity IDE and the `agy` CLI.
+This repository also ships as an **Antigravity plugin** in [`plugin/`](plugin) for context fixing across `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, specs, and test harnesses in the Antigravity IDE and the `agy` CLI.
 
 The following diagram shows how each plugin component reaches the Antigravity session context. Only the subagent embeds the core protocol; the rule and the skill load on demand.
 
 ```mermaid
 flowchart TD
-    Core["agent/instructions.md<br/><i>Model-agnostic core</i>"]
-    Rule["rules/transitive-consistency-guard.md<br/><i>Glob-triggered guardrail</i>"]
-    Skill["skills/audit-rule-chain/SKILL.md<br/><i>On-demand /audit-rule-chain workflow</i>"]
-    Sub["agents/consistency-auditor.md<br/><i>Read-only isolated subagent</i>"]
+    Source["agent/instructions.md<br/><i>Model-agnostic core</i>"]
+    Core["plugin/core-protocol.md<br/><i>Synced copy</i>"]
+    Rule["plugin/rules/transitive-consistency-guard.md<br/><i>Glob-triggered guardrail</i>"]
+    Skill["plugin/skills/audit-rule-chain/SKILL.md<br/><i>On-demand /audit-rule-chain workflow</i>"]
+    Sub["plugin/agents/consistency-auditor.md<br/><i>Read-only isolated subagent</i>"]
 
+    Source -->|"pnpm plugin:sync"| Core
     Core ==>|"@[core-protocol] inline"| Sub
     Rule -->|"Glob trigger"| IDE["Antigravity Session Context"]
     Skill -->|"Progressive disclosure"| IDE
@@ -202,15 +225,28 @@ These commands assume the `agy` CLI exposes `plugin validate` and `plugin instal
 
 ```bash
 # Validate manifest, YAML frontmatter, and component paths
-agy plugin validate --strict .
+agy plugin validate --strict ./plugin
 
 # Install into your local Antigravity environment
-agy plugin install .
+agy plugin install ./plugin
 ```
 
 Once installed, invoke `/audit-rule-chain` in chat, or delegate a large multi-file sweep to the read-only `consistency-auditor` subagent with an explicit list of file paths. Both audit and propose patches for conflicting Markdown rules, specs, and harnesses; nothing is written until you approve the proposed diff.
 
-## Deployment
+## Deployment targets
+
+The repository serves several targets. Each uses only part of it, and `.vercelignore` keeps the parts other targets use out of the Vercel upload.
+
+| Target | Uses | In the Vercel upload |
+|---|---|---|
+| Vercel (eve web agent) | `agent/`, `app/`, `components/`, `lib/`, `evals/`, and the root build configuration | Yes |
+| Antigravity IDE and `agy` CLI | `plugin/` | No |
+| Local LLMs (Ollama, LM Studio, llama.cpp, vLLM, Hugging Face TGI) | `tests/rulings/` with `agent/instructions.md` as the system prompt | No |
+| Coding-agent sessions (Claude Code, Codex, GitHub Copilot) | `AGENTS.md`, which `CLAUDE.md` imports | Yes (small; required by the template) |
+| Chat assistants with custom instructions (Claude.ai Projects, others) | `agent/instructions.md` or `plugin/core-protocol.md`, pasted or uploaded as project instructions | — |
+| Maintenance | `scripts/` | No |
+
+## Vercel deployment
 
 The `eve` agent is served through the web chat in `app/`, at `/` and `/s`. The chat and the agent's routes need a signed-in user: sign-in uses Better Auth with Vercel as the provider (`lib/auth.ts`). The following table lists the environment variables:
 

@@ -55,3 +55,14 @@ A setup may report `eve link` as a prerequisite; run it, then retry the continua
 ## Validate the change
 
 Run the validation the task requests. When it does not establish the behavior you changed, run the narrowest relevant check.
+
+## Validate protocol changes
+
+`agent/instructions.md` is the core protocol, and `plugin/core-protocol.md` is its copy for the Antigravity plugin. After changing either the protocol or anything under `plugin/`:
+
+```sh
+pnpm plugin:sync     # copy agent/instructions.md into the plugin
+pnpm test:rulings    # case-ruling suite against local models; exits 1 on regression
+```
+
+A regression blocks the change. Update a baseline (`node tests/rulings/run.mjs --update-baseline`) only when the change in rulings is intended, and commit it with the change. Run `pnpm eval` against the deployment model before a Vercel release.
