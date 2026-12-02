@@ -3,7 +3,7 @@
   "name": "transitive-consistency-guard",
   "displayName": "Transitive Consistency Guard",
   "version": "1.0.0",
-  "description": "Detects A -> B -> C -> !A transitive rule contradictions across workspace docs and resolves them via Lex Superior and Defeasible Logic.",
+  "description": "Detects A -> B -> C -> !A transitive rule contradictions across workspace docs and resolves them using Lex Superior and Defeasible Logic.",
   "suggestedPrompts": [
     "Run /audit-rule-chain across all governance, spec, and CI files in this workspace",
     "Check whether adding public audit logging violates our security or privacy rules",
