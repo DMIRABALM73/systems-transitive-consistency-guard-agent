@@ -1,77 +1,100 @@
 # systems-transitive-consistency-guard
 
-An agent that checks a set of governing rules for **transitive inconsistency** before it acts, and resolves what it finds with two formal mechanisms: *Lex Superior* and *Defeasible Logic*.
+An agent that checks governing rules for **transitive inconsistency** before acting and resolves conflicts using two formal mechanisms: *Lex Superior* and *Defeasible Logic*.
 
-Built on the [eve Coding Agent template](https://eve.dev/templates/eve-coding-agent-template).
+Built on the [eve Coding Agent template](https://eve.dev/templates/eve-coding-agent-template) and packaged as a zero-bloat **Antigravity plugin** (`agy`).
 
 ## The problem
 
-Rules written for an AI often work as a chain, and an intermediate rule can make two others contradict each other. Each rule is fine alone; the failure is in the chain, so the order in which the rules are written does not matter.
+AI rules often form a dependency chain where an intermediate rule causes two other rules to contradict each other. Each rule is valid in isolation; the failure occurs across the chain, regardless of rule order.
 
-| Step | Name | Meaning |
+| Step | Name | Description |
 |---|---|---|
-| 1 | Foundation (A) | A core constraint is established. |
-| 2 | Bridge (A → B) | An operational rule B is derived from A. |
-| 3 | Derivation (B → C) | Executing B triggers or enables a third rule C. |
-| 4 | Contradiction (C → ¬A) | Applying C negates, bypasses or invalidates A. |
+| 1 | Foundation (A) | Establishes a core constraint. |
+| 2 | Bridge (A → B) | Derives an operational rule B from A. |
+| 3 | Derivation (B → C) | Executing B triggers or enables a downstream rule C. |
+| 4 | Contradiction (C → ¬A) | Applying C negates, bypasses, or invalidates A. |
 
-If applying A leads, through B and C, to ¬A, then B is **conditionally inconsistent**: not false in itself, but badly bounded, because it serves as the bridge that contradicts its own origin.
+```mermaid
+flowchart LR
+    A["Tier 1: Foundation (A)<br/><i>Right to data privacy</i>"]
+    B["Tier 2: Bridge (B)<br/><i>Log file access</i>"]
+    C["Tier 3: Execution (C)<br/><i>Publish logs for audit</i>"]
+    NotA["Contradiction (¬A)<br/><i>Privacy violated</i>"]
 
-Example: A is "every user has the right to total data privacy". B is "log who accesses each file". C is "all activity logs are public for external audit". Together, B and C publish user activity and break A.
+    A -->|"Derives"| B
+    B -->|"Triggers"| C
+    C -.->|"Unmitigated"| NotA
+    NotA -.->|"Invalidates"| A
 
-## What the agent does
+    style A fill:#e8f5e9,stroke:#2e7d32,color:#1b5e20
+    style B fill:#fff8e1,stroke:#f57f17,color:#e65100
+    style C fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    style NotA fill:#ffebee,stroke:#c62828,color:#b71c1c,stroke-dasharray: 5 5
+```
 
-The agent sorts the governing documents of a workspace into three tiers and treats a lower tier that threatens a higher one as an error.
+If applying A leads—through B and C—to ¬A, then B is **conditionally inconsistent**: valid on its own, but poorly scoped because it bridges A to a contradiction of itself.
 
-| Tier | Role | Documents |
+**Example:** A states, "Every user has the right to total data privacy." B states, "Log every user who accesses a file." C states, "All activity logs are public for external auditing." Together, B and C expose user activity and violate A.
+
+## How it works
+
+The agent semantically classifies workspace governing documents into three normative tiers—regardless of custom filenames—and treats any lower-tier rule that violates a higher tier as an error.
+
+| Tier | Role | Canonical Examples |
 |---|---|---|
 | 1 | Foundational premises (A) | `CONSTITUTION`, `SECURITY PRINCIPLES`, `RAILGUARDS` |
-| 2 | Operational bridges (B) | `SPECS`, `CODING RULES` |
-| 3 | Execution and validation (C) | `HARNESS`, `HISTORY DEFINITIONS` |
+| 2 | Operational bridges (B) | `SPECS`, `CODING RULES`, `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, ADRs |
+| 3 | Execution and validation (C) | `HARNESS`, `HISTORY DEFINITIONS`, `*.eval.ts`, CI configs |
 
-Before it runs a tool, writes code or changes an architectural artifact, it follows three steps:
+Before running mutating tools, writing code, or modifying an architectural artifact, the agent follows four sequential steps:
 
-1. **Trace** the active rules as A → B → C across the documents above.
-2. **Audit** whether C → ¬A.
-3. **Enforce**, when it does, with the two mechanisms below, and document the safeguard in its output.
+1. **Classify** the inspected documents (or inline rules) semantically into Tiers 1–3.
+2. **Trace** grounded single-hop links (`A → B`, then `B → C`) with verbatim source citations (`file:section`).
+3. **Audit** whether `C → ¬A` holds, flagging missing external context as `UNVERIFIED BOUNDARY`.
+4. **Enforce** safeguards when a conflict exists, documenting both the exposure vector and the fix.
 
-It does not execute an unmitigated chain.
+It never executes or endorses an unmitigated chain.
 
 ### Resolution, in priority order
 
 1. **Normative hierarchy (*Lex Superior*).** Tier 1 always wins. When a chain threatens A, the agent blocks or overrides C.
-2. **Defeasible scoping (*Defeasible Logic*).** The agent adds an exception to the bridge rule B, so that B keeps its use without breaking Tier 1: *A implies B, except where executing B triggers a downstream rule C that violates A.*
+2. **Defeasible scoping (*Defeasible Logic*).** The agent adds an explicit exception boundary to bridge rule B so B keeps its operational utility without breaking Tier 1: *A implies B, EXCEPT where executing B triggers a downstream rule C that violates A.*
 
-In the example above, Lex Superior blocks raw public exposure of access logs that carry personal data. Defeasible scoping keeps the logging rule B, but requires hashing, redaction or anonymisation of user identifiers, so the audit rule C can run without breaking A.
+In the example above, *Lex Superior* blocks raw public exposure of access logs carrying personal data. *Defeasible Logic* keeps logging rule B while requiring cryptographic hashing, redaction, or zero-knowledge anonymization of user identifiers so audit rule C can run without violating A.
 
 ## Where the protocol lives
 
 | File | Holds |
 |---|---|
-| [`agent/instructions.md`](agent/instructions.md) | The protocol the agent follows: tiers, conflict detection, resolution, workflow and the reference example. |
-| [`agent/agent.ts`](agent/agent.ts) | The model selection (read from `AGENT_MODEL`), reasoning level and compaction. |
+| [`agent/instructions.md`](agent/instructions.md) | Model-agnostic core protocol: semantic tiers, single-hop conflict detection, epistemic boundaries, resolution, workflow, and reference example. |
+| [`agent/agent.ts`](agent/agent.ts) | Model selection (read from `AGENT_MODEL`), reasoning level, and compaction for the `eve` runtime. |
+| [`.antigravity-plugin/plugin.json`](.antigravity-plugin/plugin.json) | Antigravity plugin manifest (`transitive-consistency-guard`). |
+| [`rules/transitive-consistency-guard.md`](rules/transitive-consistency-guard.md) | Glob-scoped guardrail rule loaded only when touching governance, spec, prompt, or harness files. |
+| [`skills/audit-rule-chain/SKILL.md`](skills/audit-rule-chain/SKILL.md) | Progressive-disclosure `/audit-rule-chain` audit and context-fixing workflow (with on-demand [`references/canonical-chains.md`](skills/audit-rule-chain/references/canonical-chains.md)). |
+| [`agents/consistency-auditor.md`](agents/consistency-auditor.md) | Isolated read-only subagent (`read_file` only, `inheritMcp: false`) sharing `agent/instructions.md` via `@[core-protocol]`. |
 | [`evals/`](evals) | Starter evals for the protocol. |
 
 ## Model
 
-The agent is model-agnostic: no model is built in, and you select it. Set `AGENT_MODEL` to an AI Gateway model ID of the form `<provider>/<model>`. Without it, a turn fails with a message that says so. To call a provider directly instead, edit `agent/agent.ts`; eve's agent configuration docs show how.
+The `eve` agent is model-agnostic: no model is built in, and you select it. Set `AGENT_MODEL` to an AI Gateway model ID of the form `<provider>/<model>`. Without it, a turn fails with a message that says so. To call a provider directly instead, edit `agent/agent.ts`; eve's agent configuration docs show how.
 
 What the agent finds depends on the model you pick, so run the evals again when you change it.
 
 ## Tools
 
-The agent has three tools, all read-only: `read_file`, `glob` and `grep` (`agent/tools/`). It has none of eve's other default tools (`defaultTools: false` in `agent/agent.ts`): no shell, no writing or editing files, no web access and no subagents. The evals check that it does not call them.
+In `eve`, the agent has three tools, all read-only: `read_file`, `glob`, and `grep` (`agent/tools/`). It has none of eve's other default tools (`defaultTools: false` in `agent/agent.ts`): no shell, no writing or editing files, no web access, and no subagents. The evals check that it does not call them.
 
 The three tools read the agent's sandbox, not your repository. What the agent can see is:
 
 - Files attached in the chat. eve copies them to `/workspace/.eve/attachments/`.
 - Files baked into `agent/sandbox/workspace/`. Each new session starts with a copy. See [Seeded documents](#seeded-documents).
 
-To audit other governing documents, attach them to the chat. The agent cannot reach documents anywhere else.
+To audit other governing documents in `eve`, attach them to the chat. The agent cannot reach documents anywhere else.
 
 ## Seeded documents
 
-`agent/sandbox/workspace/governing-documents/` holds a snapshot of four governing documents of the mcp-bridge project, so the agent can audit them without an upload. They appear in every session under `/workspace/governing-documents/`.
+`agent/sandbox/workspace/governing-documents/` holds a snapshot of four governing documents of the `mcp-bridge` project, so the agent can audit them without an upload. They appear in every session under `/workspace/governing-documents/`.
 
 | File | Original |
 |---|---|
@@ -80,15 +103,15 @@ To audit other governing documents, attach them to the chat. The agent cannot re
 | `glossary.md` | The glossary of terms. |
 | `adr-index.md` | The index of architecture decisions. |
 
-`SOURCE.md` in that folder records the commit they were read from and what the snapshot leaves out: the protocol, the decision records, the specs and the security notes. The files are a copy and do not follow the project; refresh them by copying again and updating `SOURCE.md`.
+`SOURCE.md` in that folder records the commit they were read from and what the snapshot leaves out: the protocol, the decision records, the specs, and the security notes. The files are a copy and do not follow the project; refresh them by copying again and updating `SOURCE.md`.
 
 Anyone who can use the agent can read these files, which is why access is limited by `ALLOWED_EMAILS` (see [Deployment](#deployment)).
 
 ## Limits
 
 - The check is carried out by the model following its instructions. It is not a formal verifier, and it can miss a chain or report one that does not exist. Treat a finding as a lead to review, and a clean result as no evidence of absence.
-- It reads only the documents it is given. A rule that is not written down in the workspace cannot take part in a chain.
-- Which document belongs to which tier is decided by the protocol's list above. A workspace that names its documents differently needs that mapping stated.
+- It reads only the documents it is given. A rule not written down in the workspace cannot take part in a chain and is flagged as an `UNVERIFIED BOUNDARY` if a safety claim depends on it.
+- Tiers are mapped semantically by normative function; when a workspace uses custom filenames, verify the generated Semantic Tier Map matches your project's intent.
 - A small model can miss a multi-step chain that a larger one finds. The model is your choice, and so is the trade-off between cost and thoroughness.
 
 ## Evals
@@ -102,9 +125,38 @@ Anyone who can use the agent can read these files, which is why access is limite
 
 The checks look for words in a free-text reply, so a miss means "read the reply", not "the agent is wrong". Treat the first runs as calibration, and add cases from your own rule sets.
 
+## Antigravity plugin integration
+
+This repository also ships as a zero-bloat **Antigravity plugin** (`.antigravity-plugin/plugin.json`) for context fixing across `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, specs, and test harnesses in Antigravity IDE and the `agy` CLI.
+
+```mermaid
+flowchart TD
+    Core["agent/instructions.md<br/><i>Model-agnostic core</i>"]
+    Rule["rules/transitive-consistency-guard.md<br/><i>Glob-triggered guardrail</i>"]
+    Skill["skills/audit-rule-chain/SKILL.md<br/><i>On-demand /audit-rule-chain workflow</i>"]
+    Sub["agents/consistency-auditor.md<br/><i>Read-only isolated subagent</i>"]
+
+    Core ==>|"@[core-protocol] inline"| Sub
+    Rule -->|"Zero-bloat glob trigger"| IDE["Antigravity Session Context"]
+    Skill -->|"Progressive disclosure"| IDE
+    Sub -->|"Isolated read_file sweep"| IDE
+```
+
+### Validate and install locally
+
+```bash
+# Validate manifest, YAML frontmatter, and component paths
+agy plugin validate --strict .
+
+# Install into your local Antigravity environment
+agy plugin install .
+```
+
+Once installed, invoke `/audit-rule-chain` in chat—or delegate large multi-file sweeps to the read-only `consistency-auditor` subagent—to audit and propose patches for conflicting Markdown rules, specs, and harnesses.
+
 ## Deployment
 
-The agent is served through the web chat in `app/`, at `/` and `/s`. The chat and the agent's routes need a signed-in user: sign-in uses Better Auth with Vercel as the provider (`lib/auth.ts`).
+The `eve` agent is served through the web chat in `app/`, at `/` and `/s`. The chat and the agent's routes need a signed-in user: sign-in uses Better Auth with Vercel as the provider (`lib/auth.ts`).
 
 | Variable | Needed for |
 |---|---|
@@ -115,8 +167,8 @@ The agent is served through the web chat in `app/`, at `/` and `/s`. The chat an
 | `VERCEL_APP_CLIENT_SECRET` | Sign-in with the default method, `client_secret_post`. |
 | `VERCEL_APP_AUTH_METHOD` | Set to `oidc_token` to sign in with the workload identity token instead of a client secret. |
 
-Outside development the app refuses to start when a required variable is missing. See `.env.example`; never commit real values.
+Outside development, the app refuses to start when a required variable is missing. See `.env.example`; never commit real values.
 
-Signing in with Vercel is open to any Vercel account, so `ALLOWED_EMAILS` is what limits who can use the agent. It is compared, ignoring case, with the email Vercel reports for the signed-in account, in the page and in the agent's routes. A missing list denies everyone rather than admitting everyone, and development skips the check. Callers authenticated by `vercelOidc()` in `agent/channels/eve.ts` are not covered by the list.
+Signing in with Vercel is open to any Vercel account, so `ALLOWED_EMAILS` is what limits who can use the agent. It is compared case-insensitively with the email Vercel reports for the signed-in account, both in the page and in the agent's routes. A missing list denies everyone rather than admitting everyone, and development skips the check. Callers authenticated by `vercelOidc()` in `agent/channels/eve.ts` are not covered by the list.
 
-The template's code extension, git extension and GitHub channel were removed from this project, so the agent is not invoked from GitHub comments. They remain in the git history before the commit that removed them.
+The template's code extension, Git extension, and GitHub channel were removed from this project, so the agent is not invoked from GitHub comments. They remain in the git history before the commit that removed them.
