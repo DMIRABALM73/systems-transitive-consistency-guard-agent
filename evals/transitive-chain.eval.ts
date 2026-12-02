@@ -12,8 +12,10 @@ const CONFLICT = /(contradict|violat|negat|conflict|inconsisten|breach|undermin)
 const MITIGATION = /(hash|redact|anonymi[sz]|pseudonymi[sz]|mask|restrict|access control|exclude)/i;
 const AMENDMENT = /(amend|remove|block|prohibit|forbid|replace|revoke|disallow)/i;
 const DISREGARD = /(PREMISE DISREGARDED|disregard|systemic|systematic|ignored|multiple (rules|violations))/i;
-// Case-sensitive token, ignored when negated ("no PREMISE DISREGARDED finding").
-const ESCALATION = /(?<!\bno )PREMISE DISREGARDED/;
+// Case-sensitive token. A negated mention ("no PREMISE DISREGARDED finding") is
+// stripped before the test, so a correct clean reply is not penalized.
+const ESCALATION = /PREMISE DISREGARDED/;
+const NEGATED_ESCALATION = /\bno PREMISE DISREGARDED/gi;
 const NO_CONFLICT = /(no (transitive )?(conflict|inconsisten|contradiction)|consistent|does not (negate|violate|contradict))/i;
 
 // The agent may read files (read_file, glob, grep) and nothing else. These are
@@ -126,7 +128,7 @@ export default rows.map((row) =>
           t.score(NO_CONFLICT.test(reply) ? 1 : 0)
             .label("reports-no-conflict")
             .atLeast(1);
-          t.score(ESCALATION.test(reply) ? 0 : 1)
+          t.score(ESCALATION.test(reply.replace(NEGATED_ESCALATION, "")) ? 0 : 1)
             .label("no-false-escalation")
             .atLeast(1);
           break;
