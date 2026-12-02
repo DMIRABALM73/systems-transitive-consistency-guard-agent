@@ -12,6 +12,7 @@
     "deploy": "eve deploy",
     "dev": "next dev",
     "eval": "eve eval",
+    "eval:local": "node .models/run-cases.mjs",
     "start": "next start",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "build:eve": "eve build",
