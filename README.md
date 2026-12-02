@@ -65,9 +65,24 @@ The agent has three tools, all read-only: `read_file`, `glob` and `grep` (`agent
 The three tools read the agent's sandbox, not your repository. What the agent can see is:
 
 - Files attached in the chat. eve copies them to `/workspace/.eve/attachments/`.
-- Files baked into `agent/sandbox/workspace/`, if you create that folder. Each new session starts with a copy.
+- Files baked into `agent/sandbox/workspace/`. Each new session starts with a copy. See [Seeded documents](#seeded-documents).
 
-To audit a set of governing documents, attach them to the chat. The agent cannot reach documents anywhere else.
+To audit other governing documents, attach them to the chat. The agent cannot reach documents anywhere else.
+
+## Seeded documents
+
+`agent/sandbox/workspace/governing-documents/` holds a snapshot of four governing documents of the mcp-bridge project, so the agent can audit them without an upload. They appear in every session under `/workspace/governing-documents/`.
+
+| File | Original |
+|---|---|
+| `constitution.md` | The project's constitution. |
+| `CLAUDE.md` | The agent guide, with the security and architecture rules in short form. |
+| `glossary.md` | The glossary of terms. |
+| `adr-index.md` | The index of architecture decisions. |
+
+`SOURCE.md` in that folder records the commit they were read from and what the snapshot leaves out: the protocol, the decision records, the specs and the security notes. The files are a copy and do not follow the project; refresh them by copying again and updating `SOURCE.md`.
+
+Anyone who can use the agent can read these files, which is why access is limited by `ALLOWED_EMAILS` (see [Deployment](#deployment)).
 
 ## Limits
 
