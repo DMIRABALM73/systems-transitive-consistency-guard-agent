@@ -184,7 +184,7 @@ Cases with a `formal` encoding of their rules are also checked by the determinis
 
 Each run writes to `tests/rulings/results/<tag>/<model>/` (ignored by Git): `summary.md`, one report per suite (`suite-a-core-rulings.md` through `suite-f-derivation-integrity.md`), and `run.json`. When several models run, `comparison.md` sits next to the model folders.
 
-**Regression rule:** `tests/rulings/baselines/<model>.json` holds the accepted results for each model. `pnpm test:rulings` exits with code 1 when any suite pass rate or case pass rate falls below its baseline, compared over the cases both runs share.
+**Regression rule:** `tests/rulings/baselines/<model>.json` holds the accepted results for each model. `pnpm test:rulings` exits with code 1 when any suite pass rate or case pass rate falls below its baseline, compared over the cases both runs share. A model with no baseline stops the run with code 2 (a setup error) until you create one with `--update-baseline`.
 
 **Minimum capability level:** only models whose baseline ruling match reaches `regression.minRulingMatch` in `config.json` (60%) can block a change. A model below that level, such as `phi3.5` (46%), is informational: the runner reports its regressions but does not fail. `modelOptions` sets limits for one model; `qwen3:4b` gets 16,384 reply tokens and a 24,576-token context window, because it reasons at length in its reply. Before merging a change to `agent/instructions.md` or `plugin/`, run `pnpm plugin:sync`, `pnpm test:oracle`, and `pnpm test:rulings`. Update a baseline only for an intended change, and commit it with that change.
 
