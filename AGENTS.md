@@ -66,4 +66,4 @@ pnpm test:oracle     # deterministic check of encoded cases; no model needed
 pnpm test:rulings    # case-ruling suite against local models; exits 1 on regression
 ```
 
-A regression blocks the change. Update a baseline (`node tests/rulings/run.mjs --update-baseline`) only when the change in rulings is intended, and commit it with the change. Run `pnpm eval` against the deployment model before a Vercel release.
+A regression in a model at or above the minimum capability level (`regression.minRulingMatch` in `tests/rulings/config.json`) blocks the change; models below it are informational. Update a baseline (`node tests/rulings/run.mjs --update-baseline`) only when the change in rulings is intended, and commit it with the change. Run `pnpm eval` against the deployment model before a Vercel release.
