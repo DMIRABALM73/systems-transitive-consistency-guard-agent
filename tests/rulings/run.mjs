@@ -312,7 +312,7 @@ for (const c of allCases.filter((x) => x.formal)) {
   if (r.ruling !== c.expectRuling) fail(`Case ${c.id} expects ${c.expectRuling}, but its formal encoding requires ${r.ruling}. Run: pnpm test:oracle`);
 }
 const cases = allCases.filter(
-  (c) => (!suites || suites.has(c.suite)) && (!caseFilter || caseFilter.some((f) => c.id.startsWith(f))),
+  (c) => (!suites || suites.has(c.suite)) && (!caseFilter || caseFilter.some((f) => c.id.toLowerCase().startsWith(f))),
 );
 if (cases.length === 0) fail("No cases match the given filters.");
 
@@ -472,6 +472,7 @@ const baselineFile = join(baselineDir, `${slug(model)}.json`);
 const compareFile = args.compare ? resolve(args.compare) : existsSync(baselineFile) ? baselineFile : null;
 let regressed = false;
 let informational = false;
+let missingBaseline = false;
 if (compareFile) {
   const prev = JSON.parse(readFileSync(compareFile, "utf8"));
   console.log(`\nCompared with ${rel(compareFile)} (${prev.model}, ${prev.createdAt})`);
@@ -506,6 +507,7 @@ if (compareFile) {
     console.log(`  Informational model: baseline ruling match ${pct(prev.rulingMatchRate)} is below the minimum ${pct(minMatch)}, so this regression does not fail the run.`);
   }
 } else {
+  missingBaseline = true;
   console.log(`\nNo baseline for ${model}. Save one with --update-baseline.`);
 }
 
@@ -518,6 +520,12 @@ if (args["update-baseline"]) {
   console.log(`Baseline saved: ${rel(baselineFile)}`);
 }
 
+// Without a baseline nothing can be compared, so a regression-gated run
+// cannot pass: treat it as a setup error unless this run creates the baseline.
+if (args["fail-on-regression"] && missingBaseline && !args["update-baseline"]) {
+  console.error(`No baseline for ${model}, so --fail-on-regression cannot check it. Create one with --update-baseline.`);
+  process.exit(2);
+}
 if ((args["fail-on-regression"] && regressed && !informational) || (args.strict && overall !== 1)) process.exit(1);
 
 // ---------- reports (function declarations are hoisted) ----------
