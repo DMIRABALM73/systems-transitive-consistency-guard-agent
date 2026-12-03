@@ -90,7 +90,9 @@ const apiKey = env.RULINGS_API_KEY ?? "";
 const models = args.model ? list(args.model) : env.RULINGS_MODELS ? list(env.RULINGS_MODELS) : config.models ?? [];
 if (models.length === 0) fail("No model configured. Set models in tests/rulings/config.json, RULINGS_MODELS, or --model.");
 
-const o = config.options ?? {};
+// Per-model overrides apply to the model this process runs (the first one;
+// with several models, each runs in its own child process).
+const o = { ...(config.options ?? {}), ...(config.modelOptions?.[models[0]] ?? {}) };
 const runs = Number(args.runs ?? o.runs ?? 1);
 const temperature = Number(args.temperature ?? o.temperature ?? 0);
 const baseSeed = Number(args.seed ?? o.seed ?? 42);
@@ -469,6 +471,7 @@ console.log(`Results: ${rel(runDir)}`);
 const baselineFile = join(baselineDir, `${slug(model)}.json`);
 const compareFile = args.compare ? resolve(args.compare) : existsSync(baselineFile) ? baselineFile : null;
 let regressed = false;
+let informational = false;
 if (compareFile) {
   const prev = JSON.parse(readFileSync(compareFile, "utf8"));
   console.log(`\nCompared with ${rel(compareFile)} (${prev.model}, ${prev.createdAt})`);
@@ -495,6 +498,13 @@ if (compareFile) {
     }
   }
   console.log(regressed ? "  Result: REGRESSION" : "  Result: no regression");
+  // Minimum capability level: a model whose baseline ruling match is below
+  // the threshold is informational and cannot block a change.
+  const minMatch = config.regression?.minRulingMatch ?? 0;
+  if (regressed && (prev.rulingMatchRate ?? 0) < minMatch) {
+    informational = true;
+    console.log(`  Informational model: baseline ruling match ${pct(prev.rulingMatchRate)} is below the minimum ${pct(minMatch)}, so this regression does not fail the run.`);
+  }
 } else {
   console.log(`\nNo baseline for ${model}. Save one with --update-baseline.`);
 }
@@ -508,7 +518,7 @@ if (args["update-baseline"]) {
   console.log(`Baseline saved: ${rel(baselineFile)}`);
 }
 
-if ((args["fail-on-regression"] && regressed) || (args.strict && overall !== 1)) process.exit(1);
+if ((args["fail-on-regression"] && regressed && !informational) || (args.strict && overall !== 1)) process.exit(1);
 
 // ---------- reports (function declarations are hoisted) ----------
 

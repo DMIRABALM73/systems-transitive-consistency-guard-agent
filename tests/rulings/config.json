@@ -1,8 +1,11 @@
 {
-  "$comment": "Local LLM settings for the case-ruling suite. 'provider' is 'ollama' (native API: context window and thinking control) or 'openai' (any OpenAI-compatible server: LM Studio, llama.cpp, vLLM, Ollama /v1). Environment variables RULINGS_PROVIDER, RULINGS_BASE_URL, RULINGS_MODELS (comma-separated), and RULINGS_API_KEY override these values; CLI flags override both.",
+  "$comment": "Local LLM settings for the case-ruling suite. 'provider' is 'ollama' (native API: context window and thinking control) or 'openai' (any OpenAI-compatible server: LM Studio, llama.cpp, vLLM, Ollama /v1). Environment variables RULINGS_PROVIDER, RULINGS_BASE_URL, RULINGS_MODELS (comma-separated), and RULINGS_API_KEY override these values; CLI flags override both. 'modelOptions' overrides 'options' for one model. 'regression.minRulingMatch' is the minimum capability level: a model whose baseline ruling match is below it is informational, so its regressions are reported but do not fail the run.",
   "provider": "ollama",
   "baseUrl": "http://localhost:11434",
-  "models": ["phi3.5", "qwen3:4b"],
+  "models": [
+    "phi3.5",
+    "qwen3:4b"
+  ],
   "options": {
     "temperature": 0,
     "seed": 42,
@@ -10,8 +13,15 @@
     "maxTokens": 4096,
     "runs": 1
   },
+  "modelOptions": {
+    "qwen3:4b": {
+      "maxTokens": 16384,
+      "contextWindow": 24576
+    }
+  },
   "regression": {
     "baselineDir": "baselines",
-    "resultsDir": "results"
+    "resultsDir": "results",
+    "minRulingMatch": 0.6
   }
 }
