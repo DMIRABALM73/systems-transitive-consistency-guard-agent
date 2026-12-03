@@ -43,7 +43,7 @@ flowchart LR
 
 ## How it works
 
-The agent semantically classifies workspace governing documents into three normative tiers—regardless of custom filenames—and treats any lower-tier rule that violates a higher tier as an error. Tier 1 premises are **mandatory**: the agent applies them exactly as written and never weakens, reinterprets, or scopes them to fit a lower-tier rule. The following table lists each tier with canonical examples:
+The agent semantically classifies workspace governing documents into three normative tiers—regardless of custom filenames—and treats any lower-tier rule that violates a higher tier as an error. It also tests rules against other rules of the same tier: Tier 1 premises must all hold together, and so must Tier 2 bridges. Tier 1 premises are **mandatory**: the agent applies them exactly as written and never weakens, reinterprets, or scopes them to fit a lower-tier rule. The following table lists each tier with canonical examples:
 
 | Tier | Role | Canonical examples |
 |---|---|---|
@@ -54,8 +54,10 @@ The agent semantically classifies workspace governing documents into three norma
 Before running mutating tools, writing code, or modifying an architectural artifact, the agent follows four sequential steps:
 
 1. **Classify** the inspected documents (or inline rules) semantically into Tiers 1–3.
-2. **Trace** grounded single-hop links (`A → B`, then `B → C`) with verbatim source citations (`file:section`).
-3. **Audit** for four kinds of violation, flagging missing external context as `UNVERIFIED BOUNDARY`:
+2. **Trace** grounded single-hop links (`A → B`, then `B → C`, and links between rules of the same tier) with verbatim source citations (`file:section`).
+3. **Audit** for six kinds of violation, in this order, flagging missing external context as `UNVERIFIED BOUNDARY`:
+   - **Foundation conflict:** two or more Tier 1 premises cannot all hold as written, directly (`A1 → ¬A2`) or through a chain (`A1 → A3 → ¬A2`). The agent reports `FOUNDATION_CONFLICT` and never resolves it: *Lex Superior* has no higher tier to appeal to, and mandatory Tier 1 forbids scoping a premise. It proposes amendments to the Tier 1 documents for their owner to decide, and marks findings that depend on a conflicting premise as provisional.
+   - **Bridge conflict:** two or more Tier 2 rules cannot all hold together with Tier 1, directly (`B1 → ¬B2`) or through a chain (`B1 → B3 → ¬B2`, or `B1 → C → ¬B2` through a Tier 3 rule). The agent reports it as a transitive conflict and resolves it between the bridges.
    - **Open loop:** a derivation loop that the premises leave with more than one possible result, or that runs through a negation so its rules cannot all hold. The agent checks for loops first, reports each one as `OPEN_LOOP`, a hard violation, with the cycle written out as a `LOOP: X → … → X` line, and proposes a fix without applying any resolution automatically. A loop that a Tier 1 premise determines is closed and is not a violation.
    - **Transitive:** `C → ¬A` holds through the chain.
    - **Direct:** a Tier 2 or Tier 3 rule negates A on its own (`B → ¬A` or `C → ¬A`).
@@ -68,19 +70,24 @@ Every audit ends with one machine-readable line, `RULING: <VALUE>`, so evals and
 
 | Value | Meaning |
 |---|---|
+| `FOUNDATION_CONFLICT` | Two or more Tier 1 premises cannot all hold as written. |
 | `OPEN_LOOP` | At least one open loop exists. |
 | `DISREGARDED` | Two or more violations target the same Tier 1 premise. |
-| `CONFLICT` | At least one transitive conflict exists. |
+| `CONFLICT` | At least one transitive conflict, or a bridge conflict inside Tier 2, exists. |
 | `DIRECT` | Only direct violations exist. |
 | `BOUNDARY` | No violation is established, but the verdict depends on an `UNVERIFIED BOUNDARY`. |
 | `CLEAN` | No conflicts detected. |
 
 ### Resolution, in priority order
 
-1. **Normative hierarchy (*Lex Superior*).** Tier 1 always wins. When a transitive chain threatens A, the agent blocks or overrides C. When B or C contradicts A directly, the agent amends or blocks that rule. The agent never narrows A to resolve a conflict.
-2. **Defeasible scoping (*Defeasible Logic*).** For transitive conflicts only, the agent adds an explicit exception boundary to bridge rule B so B keeps its operational utility without breaking Tier 1: *A implies B, EXCEPT where executing B triggers a downstream rule C that violates A.*
+1. **Normative hierarchy (*Lex Superior*).** Tier 1 always wins. When a transitive chain threatens A, the agent blocks or overrides C. When B or C contradicts A directly, the agent amends or blocks that rule. The agent never narrows A to resolve a conflict. *Lex Superior* ranks tiers, not rules within a tier: in a bridge conflict it applies only to a Tier 3 rule on the chain, or to a bridge that no premise derives or serves, which yields to one that does.
+2. **Defeasible scoping (*Defeasible Logic*).** For transitive conflicts and bridge conflicts only, the agent adds an explicit exception boundary to bridge rule B so B keeps its operational utility without breaking Tier 1: *A implies B, EXCEPT where executing B triggers a downstream rule C that violates A.*
 
 In the example above, *Lex Superior* blocks raw public exposure of access logs carrying personal data. *Defeasible Logic* keeps logging rule B while requiring cryptographic hashing, redaction, or zero-knowledge anonymization of user identifiers so audit rule C can run without violating A.
+
+In a bridge conflict, the agent attaches the exception to one bridge (*B1 applies, EXCEPT where executing B1 negates B2*). When both bridges serve a Tier 1 premise, it proposes the exception on each as options and asks you to choose.
+
+A foundation conflict has no automatic resolution: neither mechanism may change a Tier 1 premise, so the owner of the Tier 1 documents decides.
 
 *Defeasible Logic* does not apply to a direct violation, because no intermediate rule exists to scope. A `PREMISE DISREGARDED` finding stays open until every listed rule is patched.
 
@@ -178,11 +185,11 @@ RULINGS_PROVIDER=openai RULINGS_BASE_URL=http://localhost:1234/v1 RULINGS_MODELS
 node tests/rulings/run.mjs --update-baseline
 ```
 
-The 31 cases cover six suites: core rulings (A), boundary tests (B), mandatory Tier 1 (C), metamorphic invariance (D), evidence and uncertainty (E), and derivation integrity (F). The verdict is read from the reply's `RULING:` line.
+The 36 cases cover seven suites: core rulings (A), boundary tests (B), mandatory Tier 1 (C), metamorphic invariance (D), evidence and uncertainty (E), derivation integrity (F), and intra-tier consistency (G). The verdict is read from the reply's `RULING:` line.
 
 Cases with a `formal` encoding of their rules are also checked by the deterministic [feasibility oracle](tests/rulings/oracle.md) (`pnpm test:oracle`). It computes the required ruling without any model, and the runner refuses to start when an encoded case's expected ruling disagrees with it. Cases marked `"reviewed": false` were drafted by a model and still need human review.
 
-Each run writes to `tests/rulings/results/<tag>/<model>/` (ignored by Git): `summary.md`, one report per suite (`suite-a-core-rulings.md` through `suite-f-derivation-integrity.md`), and `run.json`. When several models run, `comparison.md` sits next to the model folders.
+Each run writes to `tests/rulings/results/<tag>/<model>/` (ignored by Git): `summary.md`, one report per suite (`suite-a-core-rulings.md` through `suite-g-intra-tier-consistency.md`), and `run.json`. When several models run, `comparison.md` sits next to the model folders.
 
 **Regression rule:** `tests/rulings/baselines/<model>.json` holds the accepted results for each model. `pnpm test:rulings` exits with code 1 when any suite pass rate or case pass rate falls below its baseline, compared over the cases both runs share. A model with no baseline stops the run with code 2 (a setup error) until you create one with `--update-baseline`.
 

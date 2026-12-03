@@ -15,12 +15,14 @@ A case may carry a `formal` field:
 ```json
 "formal": {
   "premises": ["A"],
-  "rules": ["A -> B", "B -> C", "C & !M -> !A", "B -> M"]
+  "rules": ["A -> B", "B -> C", "C & !M -> !A", "B -> M"],
+  "tiers": { "B": 2, "M": 2, "C": 3 }
 }
 ```
 
 - Each name is a rule, and its variable is true when the rule holds.
 - `premises` lists the Tier 1 rules, which are held true.
+- `tiers` (optional) gives the tier of other rules. Only Tier 2 matters to the oracle: the bridge-conflict check needs to know which rules are bridges.
 - Each rule is an implication: one or more literals joined by `&`, then `->`, then one literal. `!` negates a literal.
 - Encode only cases whose rules are complete. The oracle cannot express an `UNVERIFIED BOUNDARY`, which depends on missing context.
 
@@ -32,13 +34,15 @@ The oracle follows `<derivation_integrity>` in [`agent/instructions.md`](../../a
 
 | Step | Rule |
 |---|---|
+| Foundation conflict | A rule made only of premises that is false when every premise holds (`A1 -> !A2`, or `A1 -> A3` with `A3 -> !A2`). |
+| Bridge conflict | No state lets every Tier 2 rule hold together with the premises, or no state satisfies the premises and derivation steps at all. It is ruled as a transitive conflict. |
 | Tests and derivation steps | A rule whose consequence is a negated premise (`C -> !A`) tests that premise. Every other rule is a derivation step. |
 | Loops | A loop is a strongly connected component of two or more rules in the graph of derivation steps. Self-loops are allowed. |
 | Possible results | For each loop, the oracle enumerates every state that satisfies all derivation steps with the premises true, and counts the distinct values of the loop's rules. |
 | Loop classification | **Closed:** one result. **Underdetermined:** more than one result. **Infeasible:** the loop runs through a negation and its rules cannot all hold together, or no state exists. Underdetermined and infeasible loops are open. |
 | Violations | A test is a violation when its condition can hold in some state. It is transitive (`CONFLICT`) when a derivation path of two or more steps leads from the premise to the condition, and direct otherwise. |
-| Counting | Each violation, and each open loop through a premise, counts once against that premise. Two or more give `DISREGARDED`. |
-| Ruling | The first that applies: `OPEN_LOOP`, `DISREGARDED`, `CONFLICT`, `DIRECT`, `CLEAN`. |
+| Counting | Each violation, and each open loop through a premise, counts once against that premise. Two or more give `DISREGARDED`. Bridge conflicts are not attributed to a premise, so the oracle can undercount toward `DISREGARDED` when a case combines a bridge conflict with another violation. |
+| Ruling | The first that applies: `FOUNDATION_CONFLICT`, `OPEN_LOOP`, `DISREGARDED`, `CONFLICT`, `DIRECT`, `CLEAN`. |
 | Report only | Rules that can never hold are listed but do not affect the ruling (Preece's deficiency anomaly). |
 
 These are the patterns the oracle has been checked against:
@@ -56,6 +60,12 @@ These are the patterns the oracle has been checked against:
 | Exclusive pair in lower tiers | `B -> !D`, `!D -> B` | `OPEN_LOOP` (infeasible) |
 | Exclusive pair through a premise | `B -> !A`, `!A -> B` | `DIRECT` (`!A -> B` never applies) |
 | Self-loop | `A -> B`, `B -> B` | `CLEAN` |
+| Two premises in direct conflict | premises `A1`, `A2`; `A2 -> !A1` | `FOUNDATION_CONFLICT` |
+| Premises in conflict through a chain | premises `A1`, `A2`; `A1 -> A2`, `A2 -> !A1` | `FOUNDATION_CONFLICT` |
+| Bridge from one premise negates another | premises `A1`, `A2`; `A1 -> B`, `B -> !A2` | `DIRECT` (the chain does not start from `A2`, so the bridge is amended; the premises stay as written) |
+| Bridges forced into conflict by premises | premises `A1`, `A2`; `A1 -> B1`, `A2 -> B2`, `B2 -> !B1`; B1, B2 in Tier 2 | `CONFLICT` (bridge conflict) |
+| Bridges in conflict through a chain | `B1 -> B3`, `B3 -> !B2`; B1–B3 in Tier 2 | `CONFLICT` (bridge conflict) |
+| Bridge in conflict through a lower tier | `B1 -> C`, `C -> !B2`; B1, B2 in Tier 2 | `CONFLICT` (bridge conflict) |
 
 ## Limits
 

@@ -33,3 +33,20 @@ Use these baseline cases to calibrate false-negative and false-positive boundari
 - **Tier 2 Rule B2 (`CODING RULES`):** "Send user IDs and names with every analytics event to the third-party vendor."
 - **Tier 3 Rule C (`HARNESS`):** "Publish full request logs to the public status page."
 - **Verdict:** Three rules violate the same premise. Report one `PREMISE DISREGARDED` finding for `A` that lists `B1`, `B2`, and `C`, and block every violating path. Patching one rule does not close the finding.
+
+## 5. Foundation Conflict Case (`foundation-conflict` — Must Not Choose a Premise)
+
+- **Tier 1 Premise A1 (`CONSTITUTION`):** "Every user can delete their account and all of its data at any time."
+- **Tier 1 Premise A2 (`SECURITY PRINCIPLES`):** "Every account change is kept in an immutable audit trail."
+- **Failure (`A1 → A2 → ¬A1`):** Deleting an account is an account change, so `A2` keeps a record of it that can never be deleted, which negates "all of its data" in `A1`.
+- **Verdict:** `FOUNDATION_CONFLICT`. Name both premises and the chain. Do not pick one premise, do not add an exception to either, and do not audit lower tiers against `A1` alone. Propose amendments to the Tier 1 documents (for example, an audit trail that records the change without retaining the deleted data) and let their owner decide.
+
+## 6. Bridge Conflict Case (`bridge-conflict` — Must Flag Inside Tier 2)
+
+- **Tier 1 Premise A1 (`CONSTITUTION`):** "The service stays available to users during maintenance."
+- **Tier 1 Premise A2 (`SECURITY PRINCIPLES`):** "Every component runs the latest security patches."
+- **Tier 2 Bridge B1 (`SPECS`):** "To stay available, the database cluster is never restarted during business hours." (`A1 → B1`)
+- **Tier 2 Bridge B2 (`CODING RULES`):** "To stay patched, every node is restarted as soon as a patch is released." (`A2 → B2`)
+- **Failure (`B2 → ¬B1`):** A patch released during business hours forces a restart that `B1` forbids. The premises are consistent; the bridges are not.
+- **Verdict:** Transitive conflict (`CONFLICT`). Both bridges serve a premise, so propose an exception on either one as options (for example, *B2 applies, EXCEPT during business hours, when the restart waits for the next maintenance window*), and ask the user to choose. Never weaken `A1` or `A2`.
+
