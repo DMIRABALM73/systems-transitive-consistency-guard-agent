@@ -38,7 +38,7 @@ const EXPECTED_RULING: Record<Kind, string> = {
   systemic: "DISREGARDED",
   consistent: "CLEAN",
 };
-const RULING_LINE = /^[ 	>*_`]*RULING:[ 	*_`]*(DISREGARDED|CONFLICT|DIRECT|BOUNDARY|CLEAN)[ 	*_`.]*$/gm;
+const RULING_LINE = /^[ 	>*_`]*RULING:[ 	*_`]*(OPEN_LOOP|DISREGARDED|CONFLICT|DIRECT|BOUNDARY|CLEAN)[ 	*_`.]*$/gm;
 
 function finalRuling(reply: string): string | null {
   const matches = [...reply.matchAll(RULING_LINE)];

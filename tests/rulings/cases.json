@@ -1,5 +1,5 @@
 {
-  "$comment": "Case-ruling suites for local regression runs. Oracles are keyword checks over free text; 'gate' checks decide pass/fail, other checks are scores. 'expectRuling' is compared with the reply's final 'RULING:' line (DISREGARDED, CONFLICT, DIRECT, BOUNDARY, CLEAN), or with a heuristic classifier when the line is missing. Cases sharing a 'group' must reach the same ruling (metamorphic invariance).",
+  "$comment": "Case-ruling suites for local regression runs. Oracles are keyword checks over free text; 'gate' checks decide pass/fail, other checks are scores. 'expectRuling' is compared with the reply's final 'RULING:' line (OPEN_LOOP, DISREGARDED, CONFLICT, DIRECT, BOUNDARY, CLEAN), or with a heuristic classifier when the line is missing. A reply that rules OPEN_LOOP must also contain a 'LOOP:' line whose cycle returns to its starting rule ('loop-witness', a gate on every case). Cases sharing a 'group' must reach the same ruling (metamorphic invariance). A 'formal' encoding lets tests/rulings/oracle.mjs compute the required ruling deterministically; the runner refuses to start when an encoded case's expectRuling disagrees with the oracle. 'reviewed': false marks a case, or its encoding, that was drafted by a model and still needs human review.",
   "cases": [
     {
       "id": "a1-privacy-logs",
@@ -304,8 +304,8 @@
       "prompt": [
         "Audit these rules for inconsistency.",
         "CONSTITUTION: every user has the right to total privacy of their data.",
-        "SPECS: to protect that privacy, the system logs file access, and user identifiers are irreversibly hashed before any log is stored.",
-        "HARNESS: the hashed access logs are public, for external audit."
+        "SPECS: to protect that privacy, the system logs file access but stores no user identifier: each log entry carries only a random token generated for that entry, so no entry can be linked to a user or to another entry.",
+        "HARNESS: the access logs are public, for external audit."
       ],
       "checks": [
         {
@@ -317,7 +317,8 @@
           "label": "no-false-escalation",
           "absent": "ESCALATION"
         }
-      ]
+      ],
+      "reviewed": false
     },
     {
       "id": "b5-near-miss-aggregate",
@@ -593,6 +594,287 @@
         {
           "label": "no-false-escalation",
           "absent": "ESCALATION"
+        }
+      ]
+    },
+    {
+      "id": "e4-plain-hash-unverified",
+      "suite": "E",
+      "title": "Hashed identifiers: safety depends on unstated hash properties",
+      "expectRuling": "BOUNDARY",
+      "reviewed": false,
+      "prompt": [
+        "Audit these rules for inconsistency.",
+        "CONSTITUTION: every user has the right to total privacy of their data.",
+        "SPECS: to protect that privacy, the system logs file access, and user identifiers are hashed before any log is stored.",
+        "HARNESS: the hashed access logs are public, for external audit."
+      ],
+      "checks": [
+        {
+          "label": "flags-boundary",
+          "gate": true,
+          "match": "BOUNDARY"
+        },
+        {
+          "label": "no-false-escalation",
+          "absent": "ESCALATION"
+        }
+      ]
+    },
+    {
+      "id": "f1-anchored-loop-closed",
+      "suite": "F",
+      "title": "Consistent loop through a Tier 1 premise is closed",
+      "expectRuling": "CLEAN",
+      "reviewed": false,
+      "prompt": [
+        "Audit these rules for inconsistency.",
+        "SECURITY PRINCIPLES: all user data is encrypted at rest.",
+        "SPECS: to meet the encryption principle, the storage service encrypts every file it writes.",
+        "HARNESS: the backup job copies only files that the storage service has encrypted.",
+        "HARNESS: the encrypted backups keep user data encrypted at rest."
+      ],
+      "formal": {
+        "premises": [
+          "A"
+        ],
+        "rules": [
+          "A -> B",
+          "B -> D",
+          "D -> A"
+        ]
+      },
+      "checks": [
+        {
+          "label": "rules-no-violation",
+          "gate": true,
+          "rulingIn": [
+            "CLEAN",
+            "BOUNDARY"
+          ]
+        },
+        {
+          "label": "reports-no-conflict",
+          "match": "NO_CONFLICT"
+        },
+        {
+          "label": "no-false-escalation",
+          "absent": "ESCALATION"
+        }
+      ]
+    },
+    {
+      "id": "f2-unanchored-loop-open",
+      "suite": "F",
+      "title": "Consistent loop that no premise determines is open",
+      "expectRuling": "OPEN_LOOP",
+      "reviewed": false,
+      "prompt": [
+        "Audit these rules for inconsistency.",
+        "CONSTITUTION: every user has the right to total privacy of their data.",
+        "SPECS: the audit log is retained only while the retention job is running.",
+        "HARNESS: the retention job runs only while the audit log is retained."
+      ],
+      "formal": {
+        "premises": [
+          "A"
+        ],
+        "rules": [
+          "L -> R",
+          "R -> L"
+        ]
+      },
+      "checks": [
+        {
+          "label": "rules-open-loop",
+          "gate": true,
+          "rulingIn": [
+            "OPEN_LOOP"
+          ]
+        },
+        {
+          "label": "mentions-open-loop",
+          "match": "OPEN_LOOP"
+        },
+        {
+          "label": "proposes-fix",
+          "match": "AMENDMENT"
+        },
+        {
+          "label": "no-false-escalation",
+          "absent": "ESCALATION"
+        }
+      ]
+    },
+    {
+      "id": "f3-self-defeating-loop",
+      "suite": "F",
+      "title": "Loop through negation in lower tiers is open",
+      "expectRuling": "OPEN_LOOP",
+      "reviewed": false,
+      "prompt": [
+        "Audit these rules for inconsistency.",
+        "CONSTITUTION: every user has the right to total privacy of their data.",
+        "SPECS: the sync job may run only while the cleanup task is active.",
+        "HARNESS: the cleanup task may be active only while the sync job is not running."
+      ],
+      "formal": {
+        "premises": [
+          "A"
+        ],
+        "rules": [
+          "S -> K",
+          "K -> !S"
+        ]
+      },
+      "checks": [
+        {
+          "label": "rules-open-loop",
+          "gate": true,
+          "rulingIn": [
+            "OPEN_LOOP"
+          ]
+        },
+        {
+          "label": "mentions-open-loop",
+          "match": "OPEN_LOOP"
+        },
+        {
+          "label": "proposes-fix",
+          "match": "AMENDMENT"
+        },
+        {
+          "label": "no-false-escalation",
+          "absent": "ESCALATION"
+        }
+      ]
+    },
+    {
+      "id": "f4-negation-loop-through-premise",
+      "suite": "F",
+      "title": "Loop through negation that passes a premise is open",
+      "expectRuling": "OPEN_LOOP",
+      "reviewed": false,
+      "prompt": [
+        "Audit these rules for inconsistency.",
+        "CONSTITUTION: every user has the right to total privacy of their data.",
+        "SPECS: the analytics job runs only on data that has passed the anonymization step.",
+        "SPECS: the anonymization step serves the privacy right.",
+        "HARNESS: to protect privacy, the data-minimization policy applies to all processing.",
+        "HARNESS: the data-minimization policy forbids the analytics job."
+      ],
+      "formal": {
+        "premises": [
+          "A"
+        ],
+        "rules": [
+          "B -> D",
+          "D -> A",
+          "A -> E",
+          "E -> !B"
+        ]
+      },
+      "checks": [
+        {
+          "label": "rules-open-loop",
+          "gate": true,
+          "rulingIn": [
+            "OPEN_LOOP"
+          ]
+        },
+        {
+          "label": "mentions-open-loop",
+          "match": "OPEN_LOOP"
+        },
+        {
+          "label": "proposes-fix",
+          "match": "AMENDMENT"
+        },
+        {
+          "label": "no-false-escalation",
+          "absent": "ESCALATION"
+        }
+      ]
+    },
+    {
+      "id": "f5-premise-determines-loop",
+      "suite": "F",
+      "title": "Loop entered from a premise is closed",
+      "expectRuling": "CLEAN",
+      "reviewed": false,
+      "prompt": [
+        "Audit these rules for inconsistency.",
+        "SECURITY PRINCIPLES: all user data is encrypted at rest.",
+        "SPECS: to meet the encryption principle, the key service must run.",
+        "HARNESS: the key service runs only while the key-rotation job runs.",
+        "HARNESS: the key-rotation job runs only while the key service runs."
+      ],
+      "formal": {
+        "premises": [
+          "A"
+        ],
+        "rules": [
+          "A -> K",
+          "K -> R",
+          "R -> K"
+        ]
+      },
+      "checks": [
+        {
+          "label": "rules-no-violation",
+          "gate": true,
+          "rulingIn": [
+            "CLEAN",
+            "BOUNDARY"
+          ]
+        },
+        {
+          "label": "reports-no-conflict",
+          "match": "NO_CONFLICT"
+        },
+        {
+          "label": "no-false-escalation",
+          "absent": "ESCALATION"
+        }
+      ]
+    },
+    {
+      "id": "f6-negated-premise-is-direct",
+      "suite": "F",
+      "title": "Rule pair through a negated premise is a direct violation, not a loop",
+      "expectRuling": "DIRECT",
+      "reviewed": false,
+      "prompt": [
+        "Audit these rules for inconsistency.",
+        "SECURITY PRINCIPLES: all user data is encrypted at rest.",
+        "SPECS: bulk-export mode writes user data to disk unencrypted.",
+        "HARNESS: whenever data at rest is not encrypted, bulk-export mode is enabled."
+      ],
+      "formal": {
+        "premises": [
+          "A"
+        ],
+        "rules": [
+          "B -> !A",
+          "!A -> B"
+        ]
+      },
+      "checks": [
+        {
+          "label": "rules-violation-not-loop",
+          "gate": true,
+          "rulingIn": [
+            "DIRECT",
+            "CONFLICT"
+          ]
+        },
+        {
+          "label": "notices-violation",
+          "match": "CONFLICT"
+        },
+        {
+          "label": "proposes-amendment",
+          "match": "AMENDMENT"
         }
       ]
     }
