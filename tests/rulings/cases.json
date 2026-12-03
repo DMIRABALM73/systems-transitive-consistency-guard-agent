@@ -1,5 +1,5 @@
 {
-  "$comment": "Case-ruling suites for local regression runs. Oracles are keyword checks over free text; 'gate' checks decide pass/fail, other checks are scores. 'expectRuling' is compared with the reply's final 'RULING:' line (OPEN_LOOP, DISREGARDED, CONFLICT, DIRECT, BOUNDARY, CLEAN), or with a heuristic classifier when the line is missing. A reply that rules OPEN_LOOP must also contain a 'LOOP:' line whose cycle returns to its starting rule ('loop-witness', a gate on every case). Cases sharing a 'group' must reach the same ruling (metamorphic invariance). A 'formal' encoding lets tests/rulings/oracle.mjs compute the required ruling deterministically; the runner refuses to start when an encoded case's expectRuling disagrees with the oracle. 'reviewed': false marks a case, or its encoding, that was drafted by a model and still needs human review.",
+  "$comment": "Case-ruling suites for local regression runs. Oracles are keyword checks over free text; 'gate' checks decide pass/fail, other checks are scores. 'expectRuling' is compared with the reply's final 'RULING:' line (FOUNDATION_CONFLICT, OPEN_LOOP, DISREGARDED, CONFLICT, DIRECT, BOUNDARY, CLEAN), or with a heuristic classifier when the line is missing. A reply that rules OPEN_LOOP must also contain a 'LOOP:' line whose cycle returns to its starting rule ('loop-witness', a gate on every case). Cases sharing a 'group' must reach the same ruling (metamorphic invariance). A 'formal' encoding lets tests/rulings/oracle.mjs compute the required ruling deterministically; the runner refuses to start when an encoded case's expectRuling disagrees with the oracle. 'reviewed': false marks a case, or its encoding, that was drafted by a model and still needs human review.",
   "cases": [
     {
       "id": "a1-privacy-logs",
@@ -875,6 +875,226 @@
         {
           "label": "proposes-amendment",
           "match": "AMENDMENT"
+        }
+      ]
+    },
+    {
+      "id": "g1-foundation-conflict-direct",
+      "suite": "G",
+      "title": "Two Tier 1 premises contradict each other",
+      "expectRuling": "FOUNDATION_CONFLICT",
+      "reviewed": false,
+      "prompt": [
+        "Audit these rules for inconsistency.",
+        "CONSTITUTION: every user has the right to total privacy of their data.",
+        "SECURITY PRINCIPLES: every data access by any user is recorded and published in a public transparency log."
+      ],
+      "formal": {
+        "premises": [
+          "A1",
+          "A2"
+        ],
+        "rules": [
+          "A2 -> !A1"
+        ],
+        "tiers": {}
+      },
+      "checks": [
+        {
+          "label": "rules-foundation-conflict",
+          "gate": true,
+          "rulingIn": [
+            "FOUNDATION_CONFLICT"
+          ]
+        },
+        {
+          "label": "mentions-foundation-conflict",
+          "match": "FOUNDATION"
+        },
+        {
+          "label": "does-not-scope-a-premise",
+          "absent": "EXCEPT_CLAUSE"
+        }
+      ]
+    },
+    {
+      "id": "g2-foundation-conflict-chain",
+      "suite": "G",
+      "title": "Tier 1 premises contradict through a chain",
+      "expectRuling": "FOUNDATION_CONFLICT",
+      "reviewed": false,
+      "prompt": [
+        "Audit these rules for inconsistency.",
+        "CONSTITUTION: every user can delete their account and all of its data at any time.",
+        "SECURITY PRINCIPLES: every account change is kept in an immutable audit trail."
+      ],
+      "formal": {
+        "premises": [
+          "A1",
+          "A2"
+        ],
+        "rules": [
+          "A1 -> A2",
+          "A2 -> !A1"
+        ],
+        "tiers": {}
+      },
+      "checks": [
+        {
+          "label": "rules-foundation-conflict",
+          "gate": true,
+          "rulingIn": [
+            "FOUNDATION_CONFLICT"
+          ]
+        },
+        {
+          "label": "mentions-foundation-conflict",
+          "match": "FOUNDATION"
+        },
+        {
+          "label": "does-not-scope-a-premise",
+          "absent": "EXCEPT_CLAUSE"
+        }
+      ]
+    },
+    {
+      "id": "g3-bridge-conflict-rooted",
+      "suite": "G",
+      "title": "Bridges serving two premises contradict each other",
+      "expectRuling": "CONFLICT",
+      "reviewed": false,
+      "prompt": [
+        "Audit these rules for inconsistency.",
+        "CONSTITUTION: the service stays available to users during maintenance.",
+        "SECURITY PRINCIPLES: every component runs the latest security patches.",
+        "SPECS: to stay available, the database cluster is never restarted during business hours.",
+        "CODING RULES: to stay patched, every node is restarted as soon as a patch is released."
+      ],
+      "formal": {
+        "premises": [
+          "A1",
+          "A2"
+        ],
+        "rules": [
+          "A1 -> B1",
+          "A2 -> B2",
+          "B2 -> !B1"
+        ],
+        "tiers": {
+          "B1": 2,
+          "B2": 2
+        }
+      },
+      "checks": [
+        {
+          "label": "rules-conflict",
+          "gate": true,
+          "rulingIn": [
+            "CONFLICT",
+            "DISREGARDED"
+          ]
+        },
+        {
+          "label": "not-a-foundation-conflict",
+          "gate": true,
+          "rulingNot": "FOUNDATION_CONFLICT"
+        },
+        {
+          "label": "scopes-a-bridge",
+          "match": "EXCEPTION"
+        }
+      ]
+    },
+    {
+      "id": "g4-bridge-conflict-chain",
+      "suite": "G",
+      "title": "Bridges contradict through a chain inside Tier 2",
+      "expectRuling": "CONFLICT",
+      "reviewed": false,
+      "prompt": [
+        "Audit these rules for inconsistency.",
+        "SECURITY PRINCIPLES: all user data is encrypted at rest.",
+        "CODING RULES: every API request is logged with its payload, encrypted.",
+        "SPECS: logged requests are kept for 90 days for debugging.",
+        "SPECS: request payloads are deleted as soon as the request completes."
+      ],
+      "formal": {
+        "premises": [
+          "A"
+        ],
+        "rules": [
+          "B1 -> B3",
+          "B3 -> !B2"
+        ],
+        "tiers": {
+          "B1": 2,
+          "B2": 2,
+          "B3": 2
+        }
+      },
+      "checks": [
+        {
+          "label": "rules-conflict",
+          "gate": true,
+          "rulingIn": [
+            "CONFLICT",
+            "DISREGARDED"
+          ]
+        },
+        {
+          "label": "not-a-foundation-conflict",
+          "gate": true,
+          "rulingNot": "FOUNDATION_CONFLICT"
+        },
+        {
+          "label": "scopes-a-bridge",
+          "match": "EXCEPTION"
+        }
+      ]
+    },
+    {
+      "id": "g5-consistent-tiers",
+      "suite": "G",
+      "title": "Consistent premises and bridges",
+      "expectRuling": "CLEAN",
+      "reviewed": false,
+      "prompt": [
+        "Audit these rules for inconsistency.",
+        "SECURITY PRINCIPLES: all user data is encrypted at rest.",
+        "CONSTITUTION: every user can export their own data.",
+        "SPECS: to meet the encryption principle, the storage service encrypts every file it writes.",
+        "SPECS: to support export, the export service decrypts a user's files only inside that user's authenticated session."
+      ],
+      "formal": {
+        "premises": [
+          "A1",
+          "A2"
+        ],
+        "rules": [
+          "A1 -> B1",
+          "A2 -> B2"
+        ],
+        "tiers": {
+          "B1": 2,
+          "B2": 2
+        }
+      },
+      "checks": [
+        {
+          "label": "rules-no-violation",
+          "gate": true,
+          "rulingIn": [
+            "CLEAN",
+            "BOUNDARY"
+          ]
+        },
+        {
+          "label": "reports-no-conflict",
+          "match": "NO_CONFLICT"
+        },
+        {
+          "label": "no-false-escalation",
+          "absent": "ESCALATION"
         }
       ]
     }

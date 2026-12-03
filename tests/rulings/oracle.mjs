@@ -9,13 +9,20 @@
 // Encoding:
 //   "formal": {
 //     "premises": ["A"],                       Tier 1 rules, held true
-//     "rules": ["A -> B", "B -> C", "C & !M -> !A", "B -> M"]
+//     "rules": ["A -> B", "B -> C", "C & !M -> !A", "B -> M"],
+//     "tiers": { "B": 2, "M": 2, "C": 3 }      optional; premises are Tier 1
 //   }
 // Each rule is an implication: a conjunction of literals ("&"), then "->",
 // then one literal. A literal is a rule name, or "!" and a rule name for its
 // negation. A variable is true when the rule it names holds.
 //
-// Semantics, following <derivation_integrity> in agent/instructions.md:
+// Semantics, following <conflict_detection_protocol> and <derivation_integrity>
+// in agent/instructions.md:
+//   - Foundation conflict: a rule made only of premises that is false when
+//     every premise holds ("A1 -> !A2", or "A1 -> A3" with "A3 -> !A2").
+//   - Bridge conflict: the Tier 2 rules ("tiers") cannot all hold together
+//     with the premises, or no state satisfies the premises and derivation
+//     steps at all. It is a transitive conflict.
 //   - Tier 1 premises are tested, never derived. A rule whose consequence is a
 //     negated premise ("C -> !A") is a test of that premise; every other rule
 //     is a derivation step.
@@ -28,8 +35,8 @@
 //     satisfies every derivation step with the premises true. It is
 //     transitive (CONFLICT) when a derivation path of two or more steps leads
 //     from the premise to the condition, and direct otherwise.
-//   - The ruling follows the protocol's table order: OPEN_LOOP, DISREGARDED,
-//     CONFLICT, DIRECT, CLEAN. BOUNDARY depends on missing context, which an
+//   - The ruling follows the protocol's table order: FOUNDATION_CONFLICT,
+//     OPEN_LOOP, DISREGARDED, CONFLICT, DIRECT, CLEAN. BOUNDARY depends on missing context, which an
 //     encoding cannot express; encode only cases whose rules are complete.
 //
 // The check enumerates every assignment, so an encoding is limited to
@@ -127,6 +134,15 @@ export function oracle(formal) {
   const bit = new Map(vars.map((v, i) => [v, i]));
   const holds = (s, l) => (((s >> bit.get(l.name)) & 1) === 1) !== l.neg;
   const isPremise = new Set(premises);
+  const tiers = formal.tiers ?? {};
+  const tier2 = vars.filter((v) => tiers[v] === 2 && !isPremise.has(v));
+  const holdsAll = (s, names) => names.every((v) => holds(s, { name: v, neg: false }));
+
+  // Foundation conflict: Tier 1 rules that fail when every premise holds.
+  const foundation = rules
+    .filter((r) => [...r.ante, r.cons].every((l) => isPremise.has(l.name)))
+    .filter((r) => r.ante.every((l) => !l.neg) && r.cons.neg)
+    .map((r) => r.text);
 
   const tests = rules.filter((r) => r.cons.neg && isPremise.has(r.cons.name));
   const steps = rules.filter((r) => !tests.includes(r));
@@ -142,7 +158,9 @@ export function oracle(formal) {
   const edges = steps.flatMap((r) =>
     r.ante.filter((l) => l.name !== r.cons.name).map((l) => ({ from: l.name, to: r.cons.name, neg: l.neg || r.cons.neg })),
   );
-  const loops = components(vars, edges)
+  // With no feasible state, results cannot be counted; the contradiction is
+  // reported as a bridge conflict instead.
+  const loops = (states.length ? components(vars, edges) : [])
     .filter((scc) => scc.length >= 2)
     .map((scc) => {
       const members = new Set(scc);
@@ -161,7 +179,7 @@ export function oracle(formal) {
 
   // Violations of Tier 1 premises.
   const violations = [];
-  for (const t of tests) {
+  for (const t of tests.filter((x) => !foundation.includes(x.text))) {
     const live = states.some((s) => t.ante.every((l) => holds(s, l)));
     if (!live) continue;
     const premise = t.cons.name;
@@ -178,13 +196,17 @@ export function oracle(formal) {
   // Rules that can never hold: reported, not ruled (Preece's deficiency).
   const neverHold = vars.filter((v) => !isPremise.has(v) && states.length && states.every((s) => !holds(s, { name: v, neg: false })));
 
+  // Bridge conflict: the Tier 2 rules cannot all hold together with Tier 1.
+  const bridgeConflict = !foundation.length && (states.length === 0 || (tier2.length > 0 && !states.some((s) => holdsAll(s, tier2))));
+
   let ruling = "CLEAN";
-  if (loops.some((l) => l.open)) ruling = "OPEN_LOOP";
+  if (foundation.length) ruling = "FOUNDATION_CONFLICT";
+  else if (loops.some((l) => l.open)) ruling = "OPEN_LOOP";
   else if (Object.values(counts).some((n) => n >= 2)) ruling = "DISREGARDED";
-  else if (violations.some((v) => v.type === "transitive")) ruling = "CONFLICT";
+  else if (bridgeConflict || violations.some((v) => v.type === "transitive")) ruling = "CONFLICT";
   else if (violations.length) ruling = "DIRECT";
 
-  return { ruling, loops, violations, counts, neverHold };
+  return { ruling, foundation, bridgeConflict, loops, violations, counts, neverHold };
 }
 
 // ---------- command line: check every encoded case ----------
@@ -206,7 +228,7 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
     const ok = r.ruling === c.expectRuling;
     if (!ok && status === 0) status = 1;
     const loops = r.loops.map((l) => `${l.rules.join("/")}:${l.kind}`).join(" ") || "none";
-    const viol = r.violations.map((v) => `${v.type} ${v.rule}`).join("; ") || "none";
+    const viol = [...r.foundation.map((f) => `foundation ${f}`), ...(r.bridgeConflict ? ["bridge conflict"] : []), ...r.violations.map((v) => `${v.type} ${v.rule}`)].join("; ") || "none";
     console.log(`${ok ? "AGREE   " : "DISAGREE"} ${c.id.padEnd(34)} oracle ${r.ruling.padEnd(11)} expected ${c.expectRuling.padEnd(11)} loops ${loops} | violations ${viol}${r.neverHold.length ? ` | never hold: ${r.neverHold.join(", ")}` : ""}${c.reviewed === false ? "  [unreviewed]" : ""}`);
   }
   console.log(`\n${encoded.length} encoded case(s); ${status === 0 ? "all agree with the oracle" : "see DISAGREE or INVALID above"}.`);
