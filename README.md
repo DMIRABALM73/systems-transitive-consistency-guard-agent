@@ -261,3 +261,53 @@ Outside development, the app refuses to start when a required variable is missin
 Signing in with Vercel is open to any Vercel account, so `ALLOWED_EMAILS` is what limits who can use the agent. It is compared case-insensitively with the email Vercel reports for the signed-in account, both in the page and in the agent's routes. A missing list denies everyone rather than admitting everyone, and development skips the check. Callers authenticated by `vercelOidc()` in `agent/channels/eve.ts` are not covered by the list.
 
 The template's code extension, Git extension, and GitHub channel were removed from this project, so the agent is not invoked from GitHub comments. They remain in the git history before the commit that removed them.
+
+## References
+
+The protocol's loop, derivation, and verification rules draw on the following sources. Each entry notes what the protocol takes from it.
+
+### Rule-base verification
+
+- Preece, A. D., Shinghal, R., and Batarekh, A. (1992). "Principles and practice in verifying rule-based systems." *The Knowledge Engineering Review*, 7(2), 115–141. [doi:10.1017/S026988890000624X](https://doi.org/10.1017/S026988890000624X)
+
+  The four rule-base anomalies: redundancy, ambivalence (conflict), circularity, and deficiency. Circularity is checked before other anomalies, and a loop is acceptable only when a fixed input breaks it. The protocol's open-loop rules follow this, and the feasibility oracle lists rules that can never hold as deficiencies.
+
+- Lin, Z., and Yao, Z. (2022). "Firewall Anomaly Detection Based on Double Decision Tree." *Symmetry*, 14(12), 2668. [doi:10.3390/sym14122668](https://doi.org/10.3390/sym14122668)
+
+  Overlapping rules in an ordered rule list, classified as hidden, generalization, correlation, and redundancy anomalies, which map to direct violations, defeasible exceptions, conflicts, and redundancy. Its separation of an equivalent rule tree from the anomaly tree informs the protocol's *contained derivative cases* fix for open loops.
+
+### Derivation integrity and feasibility
+
+- Blondin, M., Cadilhac, M., Cui, X.-Y., Czerner, P., Esparza, J., and Schulz, J. (2025). "Weakly Acyclic Diagrams: A Data Structure for Infinite-State Symbolic Verification." In A. Gurfinkel and M. Heule (Eds.), *Tools and Algorithms for the Construction and Analysis of Systems: TACAS 2025, Part III* (Lecture Notes in Computer Science, vol. 15698, pp. 23–42). Springer. [doi:10.1007/978-3-031-90660-2_2](https://doi.org/10.1007/978-3-031-90660-2_2)
+
+  The main source for derivation integrity. A derivation must be weakly acyclic: only self-loops are allowed. Every chain ends either with nothing satisfying it or with everything satisfying it, feasibility is tested as an empty intersection, and a cycle that cannot be certified is reported rather than resolved. These rules underlie `OPEN_LOOP` and the [feasibility oracle](tests/rulings/oracle.md).
+
+- Lommen, N., and Giesl, J. (2025). "AProVE (KoAT + LoAT) (Competition Contribution)." In *TACAS 2025, Part III* (LNCS 15698, pp. 205–211). Springer. [doi:10.1007/978-3-031-90660-2_13](https://doi.org/10.1007/978-3-031-90660-2_13)
+
+  Supporting evidence: loops whose updates have no cyclic dependency (triangular loops) have a closed form, so their termination is decidable.
+
+- Telbisz, C., Bajczi, L., Szekeres, D., and Vörös, A. (2025). "Theta: Various Approaches for Concurrent Program Verification (Competition Contribution)." In *TACAS 2025, Part III* (LNCS 15698, pp. 260–265). Springer. [doi:10.1007/978-3-031-90660-2_22](https://doi.org/10.1007/978-3-031-90660-2_22)
+
+  Supporting evidence: a cycle in an ordering relation is itself an inconsistency, which the verifier turns into a conflict clause.
+
+### Defeasible reasoning and precedence
+
+- Strasser, C., and Antonelli, G. A. (2019). "Non-monotonic Logic." In E. N. Zalta (Ed.), *The Stanford Encyclopedia of Philosophy* (Summer 2019 Edition). [plato.stanford.edu/archives/sum2019/entries/logic-nonmonotonic](https://plato.stanford.edu/archives/sum2019/entries/logic-nonmonotonic/)
+
+  Background for the protocol's two resolution mechanisms. Section 2.1, "Conflict resolution," treats precedence principles such as *lex superior* and specificity; Sections 2.2 and 2.3 cover reasoning with unresolved conflicts and multiple outcomes; Section 3.2 notes the special issues that cycles raise in inheritance networks.
+
+- Governatori, G., Olivieri, F., Cristani, M., and Scannapieco, S. (2019). "Revision of defeasible preferences." *International Journal of Approximate Reasoning*, 104, 205–230. [doi:10.1016/j.ijar.2018.10.020](https://doi.org/10.1016/j.ijar.2018.10.020)
+
+  Formal grounding for *Lex Superior* and the `EXCEPT` clause:
+
+  - Section 2 presents *lex superior*, *lex posterior*, and *lex specialis* as the legal principles that induce a superiority relation between rules.
+  - Section 3 defines Defeasible Logic: facts, strict rules, defeasible rules, defeaters, and the superiority relation.
+  - Proposition 3: a theory becomes inconsistent only through an inconsistent strict part or a cycle in the superiority relation. Mandatory Tier 1 premises behave as the strict part, so a conflict among them cannot be resolved by precedence (`FOUNDATION_CONFLICT`).
+  - Proposition 14: a theory whose atom dependency graph is acyclic is decisive; every literal is either proved or refuted. This supports the rule that a derivation must reach a single result.
+  - Theorem 16 and Corollary 17: revising a theory by changing only its superiority relation is NP-complete, and some theories cannot be revised that way. This supports reporting conflicts and proposing amendments rather than re-ranking rules automatically.
+  - Section 8 discusses preferences protected from revision, which correspond to mandatory Tier 1.
+
+### Framework and style
+
+- eve documentation: [Sandbox](https://eve.dev/docs/sandbox) and [Agent files](https://eve.dev/docs/reference/agent-files), for the agent's runtime and sandbox behavior.
+- The README follows the [Google developer documentation style guide](https://developers.google.com/style) and the [Microsoft Writing Style Guide](https://learn.microsoft.com/style-guide/welcome/).
