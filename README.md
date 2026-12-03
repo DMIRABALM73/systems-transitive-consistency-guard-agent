@@ -55,7 +55,8 @@ Before running mutating tools, writing code, or modifying an architectural artif
 
 1. **Classify** the inspected documents (or inline rules) semantically into Tiers 1–3.
 2. **Trace** grounded single-hop links (`A → B`, then `B → C`) with verbatim source citations (`file:section`).
-3. **Audit** for three kinds of violation, flagging missing external context as `UNVERIFIED BOUNDARY`:
+3. **Audit** for four kinds of violation, flagging missing external context as `UNVERIFIED BOUNDARY`:
+   - **Open loop:** a derivation loop that the premises leave with more than one possible result, or that runs through a negation so its rules cannot all hold. The agent checks for loops first, reports each one as `OPEN_LOOP`, a hard violation, with the cycle written out as a `LOOP: X → … → X` line, and proposes a fix without applying any resolution automatically. A loop that a Tier 1 premise determines is closed and is not a violation.
    - **Transitive:** `C → ¬A` holds through the chain.
    - **Direct:** a Tier 2 or Tier 3 rule negates A on its own (`B → ¬A` or `C → ¬A`).
    - **Systemic:** two or more rules violate the same premise. The agent reports one escalated `PREMISE DISREGARDED` finding that lists every violating rule, because repeated violations mean the premise is being ignored, not misapplied.
@@ -67,6 +68,7 @@ Every audit ends with one machine-readable line, `RULING: <VALUE>`, so evals and
 
 | Value | Meaning |
 |---|---|
+| `OPEN_LOOP` | At least one open loop exists. |
 | `DISREGARDED` | Two or more violations target the same Tier 1 premise. |
 | `CONFLICT` | At least one transitive conflict exists. |
 | `DIRECT` | Only direct violations exist. |
@@ -176,11 +178,13 @@ RULINGS_PROVIDER=openai RULINGS_BASE_URL=http://localhost:1234/v1 RULINGS_MODELS
 node tests/rulings/run.mjs --update-baseline
 ```
 
-The 24 cases cover five suites: core rulings (A), boundary tests (B), mandatory Tier 1 (C), metamorphic invariance (D), and evidence and uncertainty (E). The verdict is read from the reply's `RULING:` line.
+The 31 cases cover six suites: core rulings (A), boundary tests (B), mandatory Tier 1 (C), metamorphic invariance (D), evidence and uncertainty (E), and derivation integrity (F). The verdict is read from the reply's `RULING:` line.
 
-Each run writes to `tests/rulings/results/<tag>/<model>/` (ignored by Git): `summary.md`, one report per suite (`suite-a-core-rulings.md` through `suite-e-evidence-and-uncertainty.md`), and `run.json`. When several models run, `comparison.md` sits next to the model folders.
+Cases with a `formal` encoding of their rules are also checked by the deterministic [feasibility oracle](tests/rulings/oracle.md) (`pnpm test:oracle`). It computes the required ruling without any model, and the runner refuses to start when an encoded case's expected ruling disagrees with it. Cases marked `"reviewed": false` were drafted by a model and still need human review.
 
-**Regression rule:** `tests/rulings/baselines/<model>.json` holds the accepted results for each model. `pnpm test:rulings` exits with code 1 when any suite pass rate or case pass rate falls below its baseline. Before merging a change to `agent/instructions.md` or `plugin/`, run `pnpm plugin:sync` and `pnpm test:rulings`. Update a baseline only for an intended change, and commit it with that change.
+Each run writes to `tests/rulings/results/<tag>/<model>/` (ignored by Git): `summary.md`, one report per suite (`suite-a-core-rulings.md` through `suite-f-derivation-integrity.md`), and `run.json`. When several models run, `comparison.md` sits next to the model folders.
+
+**Regression rule:** `tests/rulings/baselines/<model>.json` holds the accepted results for each model. `pnpm test:rulings` exits with code 1 when any suite pass rate or case pass rate falls below its baseline. Before merging a change to `agent/instructions.md` or `plugin/`, run `pnpm plugin:sync`, `pnpm test:oracle`, and `pnpm test:rulings`. Update a baseline only for an intended change, and commit it with that change.
 
 This runner tests the protocol and the model only. It does not run the `eve` runtime, so it cannot check tools or tool restrictions; the deployment evals cover those.
 

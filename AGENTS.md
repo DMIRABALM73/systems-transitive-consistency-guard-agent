@@ -62,6 +62,7 @@ Run the validation the task requests. When it does not establish the behavior yo
 
 ```sh
 pnpm plugin:sync     # copy agent/instructions.md into the plugin
+pnpm test:oracle     # deterministic check of encoded cases; no model needed
 pnpm test:rulings    # case-ruling suite against local models; exits 1 on regression
 ```
 
