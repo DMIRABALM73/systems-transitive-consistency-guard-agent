@@ -256,21 +256,35 @@ flowchart TD
     Sub -->|"Explicit file list"| Session
 ```
 
-### Validate, load, and install locally
+### Install, load, and validate
+
+The repository root is also a Claude Code marketplace, named `transitive-consistency-guard`, through [`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json). It lists the plugin in `claude-plugin/`. In Claude Code 2.1.275 or later, install the plugin with one command:
+
+```text
+/plugin install transitive-consistency-guard --marketplace DMIRABALM73/systems-transitive-consistency-guard-agent
+```
+
+In an earlier version, add the marketplace, then install the plugin from it:
+
+```bash
+claude plugin marketplace add DMIRABALM73/systems-transitive-consistency-guard-agent
+claude plugin install transitive-consistency-guard@transitive-consistency-guard
+```
+
+From a local clone:
 
 ```bash
 # Load the plugin for one session, without installing it
 claude --plugin-dir ./claude-plugin
 
-# Validate the manifest, skill, and agent
-claude plugin validate ./claude-plugin --strict
+# Validate the plugin with the plugin directory's checks
+claude plugin validate --profile directory --strict ./claude-plugin
 
-# Or install it via a local marketplace pointing at this checkout
-claude plugin marketplace add .
-claude plugin install transitive-consistency-guard@<marketplace-name>
+# Validate the marketplace file
+claude plugin validate .
 ```
 
-The marketplace path needs a `.claude-plugin/marketplace.json` at the repository root, which this repository does not ship, since it would only serve local testing of a plugin that is itself the thing being distributed. `claude --plugin-dir` is the simplest way to try it without one.
+[`claude-plugin/README.md`](claude-plugin/README.md) explains the two validator results that look like problems but are expected: the "Hosts not read for: skills (1)" line, and the missing-icon warning that makes `--strict` exit 1.
 
 Once loaded, invoke `/transitive-consistency-guard:audit-rule-chain` in chat, or delegate a large multi-file sweep to the read-only `consistency-auditor` subagent with an explicit list of file paths. Both audit and propose patches for conflicting Markdown rules, specs, and harnesses. The skill disallows `Edit`, `Write`, `NotebookEdit`, `Bash`, and `PowerShell` through its `disallowed-tools` field, and the subagent has only `Read`, so neither can edit a file or run a shell command. Apply a proposed patch yourself, after you approve it. Because the skill changes which tools are allowed, Claude Code asks for permission before it loads.
 

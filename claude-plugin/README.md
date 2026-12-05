@@ -23,16 +23,23 @@ It is the Claude Code packaging of [systems-transitive-consistency-guard](https:
 
 ## Install
 
-Try the plugin for one session without installing it:
+In Claude Code 2.1.275 or later, install the plugin with one command:
+
+```text
+/plugin install transitive-consistency-guard --marketplace DMIRABALM73/systems-transitive-consistency-guard-agent
+```
+
+In an earlier version, add the marketplace, then install the plugin from it:
+
+```bash
+claude plugin marketplace add DMIRABALM73/systems-transitive-consistency-guard-agent
+claude plugin install transitive-consistency-guard@transitive-consistency-guard
+```
+
+To try the plugin from a local clone for one session, without installing it, run this from the repository root:
 
 ```bash
 claude --plugin-dir ./claude-plugin
-```
-
-Or install it from a marketplace that lists it:
-
-```bash
-claude plugin install transitive-consistency-guard@<marketplace>
 ```
 
 ## Validation notes
