@@ -8,6 +8,7 @@ description: >-
   fixing context files, governance docs, AGENTS.md, CLAUDE.md, specs, or evals.
 argument-hint: "[target]"
 allowed-tools: Read, Grep, Glob
+disallowed-tools: Edit, Write, NotebookEdit, Bash, PowerShell
 license: MIT
 ---
 
@@ -17,7 +18,7 @@ Audit target: $ARGUMENTS
 
 If no target is given, audit the governing documents of the current repository.
 
-The full protocol is in [references/core-protocol.md](./references/core-protocol.md). Read it before Step 3. The steps below summarise it; where they are shorter, the protocol applies. This skill is restricted to `Read`, `Grep`, and `Glob`: during an audit, never edit a file or run a command that changes anything.
+The full protocol is in [references/core-protocol.md](./references/core-protocol.md). Read it before Step 3. The steps below summarise it; where they are shorter, the protocol applies. The read tools `Read`, `Grep`, and `Glob` are pre-approved, and the file-editing and shell tools are disallowed while this skill runs. During an audit, never edit a file or run a command that changes anything.
 
 Execute these steps strictly in order so both compact and frontier models maintain full multi-hop accuracy without context bloat.
 
@@ -72,7 +73,7 @@ When fixing context files or proposing edits, apply both mechanisms in priority 
 1. **Normative Hierarchy (*Lex Superior*):** Block or constrain `C` in Tier 3 documentation so raw execution cannot violate `A`. For a direct violation, amend or block the violating `B` or `C` instead. Never amend `A`.
 2. **Defeasible Scoping (*Defeasible Logic*):** For a transitive conflict or a bridge conflict, rewrite Bridge Rule `B` in Tier 2 documentation with an explicit exception boundary (for example, requiring cryptographic hashing, redaction, or anonymization before data crosses into `C`).
 
-For each finding, document the grounded conflict, the exposure vector, and the safeguard. A `PREMISE DISREGARDED` finding stays open until every listed rule is patched. Present exact unified diffs or replacement Markdown blocks. This skill cannot write files itself (`Read`, `Grep`, `Glob` only); hand the proposed diff to the user or to a tool-capable session, and apply it only after the user approves.
+For each finding, document the grounded conflict, the exposure vector, and the safeguard. A `PREMISE DISREGARDED` finding stays open until every listed rule is patched. Present exact unified diffs or replacement Markdown blocks. This skill cannot edit files or run shell commands; hand the proposed diff to the user, and apply it only after the user approves.
 
 ## Step 5: Ruling Line
 
