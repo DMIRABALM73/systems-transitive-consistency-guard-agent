@@ -104,6 +104,10 @@ The following table lists the files that define the protocol and its delivery su
 | [`plugin/rules/transitive-consistency-guard.md`](plugin/rules/transitive-consistency-guard.md) | Glob-scoped guardrail rule loaded only when touching governance, spec, prompt, ADR, CI workflow, or harness files. Requires user approval before any patch is written. |
 | [`plugin/skills/audit-rule-chain/SKILL.md`](plugin/skills/audit-rule-chain/SKILL.md) | Progressive-disclosure `/audit-rule-chain` audit and context-fixing workflow (with on-demand [`references/canonical-chains.md`](plugin/skills/audit-rule-chain/references/canonical-chains.md)). |
 | [`plugin/agents/consistency-auditor.md`](plugin/agents/consistency-auditor.md) | Isolated read-only subagent (`read_file` only, `inheritMcp: false`) that loads `plugin/core-protocol.md` through `@[core-protocol]`. It has no discovery tools, so the delegating agent must pass explicit file paths. |
+| [`claude-plugin/.claude-plugin/plugin.json`](claude-plugin/.claude-plugin/plugin.json) | Claude Code plugin manifest (`transitive-consistency-guard`). |
+| [`claude-plugin/core-protocol.md`](claude-plugin/core-protocol.md) | Synced copy of `agent/instructions.md` for the Claude Code plugin. Refreshed by the same `pnpm plugin:sync`; the test suite fails when any packaged copy drifts. |
+| [`claude-plugin/skills/audit-rule-chain/SKILL.md`](claude-plugin/skills/audit-rule-chain/SKILL.md) | On-demand `/transitive-consistency-guard:audit-rule-chain` skill. It pre-approves `Read`, `Grep`, and `Glob` and disallows the file-editing and shell tools. It comes with its own synced [`references/core-protocol.md`](claude-plugin/skills/audit-rule-chain/references/core-protocol.md) and [`references/canonical-chains.md`](claude-plugin/skills/audit-rule-chain/references/canonical-chains.md). |
+| [`claude-plugin/agents/consistency-auditor.md`](claude-plugin/agents/consistency-auditor.md) | Isolated read-only subagent (`tools: Read` only) with the core protocol spliced in between sync markers. It has no discovery tools, so the delegating agent must pass explicit file paths. |
 | [`evals/`](evals) | Deployment evals for the `eve` runtime, run against the AI Gateway model before a Vercel release. |
 | [`tests/rulings/`](tests/rulings) | Case-ruling regression suite for local LLMs: runner, cases, configuration, and committed baselines. |
 | [`scripts/sync-plugin-protocol.mjs`](scripts/sync-plugin-protocol.mjs) | Copies the core protocol into the plugin (`pnpm plugin:sync`), or checks that the copy matches (`--check`). |
@@ -197,7 +201,7 @@ Every case also checks that the reply's final `RULING:` line matches the expecte
 
 This repository also ships as an **Antigravity plugin** in [`plugin/`](plugin) for context fixing across `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, specs, and test harnesses in the Antigravity IDE and the `agy` CLI.
 
-> **Initial work.** The Antigravity plugin is the first plugin packaging of the protocol and is intentionally minimal. Its manifest, frontmatter keys, and CLI commands are not yet verified against Antigravity's documentation. Packagings for other plugin systems, such as Claude Code, Codex, and GitHub Copilot, are expected to follow; each would reuse `plugin/core-protocol.md` as its protocol source.
+> **Initial work.** The Antigravity plugin is the first plugin packaging of the protocol and is intentionally minimal. Its manifest, frontmatter keys, and CLI commands are not yet verified against Antigravity's documentation. A [Claude Code packaging](#claude-code-plugin-integration) now exists in `claude-plugin/`. Packagings for other systems, such as Codex and GitHub Copilot, are expected to follow; each would reuse `agent/instructions.md` as its protocol source.
 
 The following diagram shows how each plugin component reaches the Antigravity session context. Only the subagent embeds the core protocol; the rule and the skill load on demand.
 
@@ -230,6 +234,62 @@ agy plugin install ./plugin
 
 Once installed, invoke `/audit-rule-chain` in chat, or delegate a large multi-file sweep to the read-only `consistency-auditor` subagent with an explicit list of file paths. Both audit and propose patches for conflicting Markdown rules, specs, and harnesses; nothing is written until you approve the proposed diff.
 
+## Claude Code plugin integration
+
+This repository also ships as a **Claude Code plugin** in [`claude-plugin/`](claude-plugin) for context fixing across `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, specs, and test harnesses in Claude Code.
+
+The following diagram shows how each plugin component reaches a Claude Code session. The skill loads on demand; the subagent is invoked explicitly, with a file list.
+
+```mermaid
+flowchart TD
+    Source["agent/instructions.md<br/><i>Model-agnostic core</i>"]
+    Core["claude-plugin/core-protocol.md<br/><i>Synced copy</i>"]
+    SkillCore["skills/audit-rule-chain/references/core-protocol.md<br/><i>Synced copy</i>"]
+    Skill["claude-plugin/skills/audit-rule-chain/SKILL.md<br/><i>On-demand /audit-rule-chain skill</i>"]
+    Sub["claude-plugin/agents/consistency-auditor.md<br/><i>Read-only isolated subagent</i>"]
+
+    Source -->|"pnpm plugin:sync"| Core
+    Source -->|"pnpm plugin:sync"| SkillCore
+    Source ==>|"pnpm plugin:sync, spliced between markers"| Sub
+    SkillCore -->|"Relative link, loaded on demand"| Skill
+    Skill -->|"/transitive-consistency-guard:audit-rule-chain"| Session["Claude Code Session"]
+    Sub -->|"Explicit file list"| Session
+```
+
+### Install, load, and validate
+
+The repository root is also a Claude Code marketplace, named `transitive-consistency-guard`, through [`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json). It lists the plugin in `claude-plugin/`. In Claude Code 2.1.275 or later, install the plugin with one command:
+
+```text
+/plugin install transitive-consistency-guard --marketplace DMIRABALM73/systems-transitive-consistency-guard-agent
+```
+
+In an earlier version, add the marketplace, then install the plugin from it:
+
+```bash
+claude plugin marketplace add DMIRABALM73/systems-transitive-consistency-guard-agent
+claude plugin install transitive-consistency-guard@transitive-consistency-guard
+```
+
+From a local clone:
+
+```bash
+# Load the plugin for one session, without installing it
+claude --plugin-dir ./claude-plugin
+
+# Validate the plugin with the plugin directory's checks
+claude plugin validate --profile directory --strict ./claude-plugin
+
+# Validate the marketplace file
+claude plugin validate .
+```
+
+[`claude-plugin/README.md`](claude-plugin/README.md) explains the two validator results that look like problems but are expected: the "Hosts not read for: skills (1)" line, and the missing-icon warning that makes `--strict` exit 1.
+
+Once loaded, invoke `/transitive-consistency-guard:audit-rule-chain` in chat, or delegate a large multi-file sweep to the read-only `consistency-auditor` subagent with an explicit list of file paths. Both audit and propose patches for conflicting Markdown rules, specs, and harnesses. The skill disallows `Edit`, `Write`, `NotebookEdit`, `Bash`, and `PowerShell` through its `disallowed-tools` field, and the subagent has only `Read`, so neither can edit a file or run a shell command. Apply a proposed patch yourself, after you approve it. Because the skill changes which tools are allowed, Claude Code asks for permission before it loads.
+
+The subagent's `tools: Read` limit applies when it runs in the foreground. The Claude Code documentation says a subagent running in the background keeps every MCP tool, so delegate audits to it in the foreground.
+
 ## Deployment targets
 
 The repository serves several targets. Each uses only part of it, and `.vercelignore` keeps the parts other targets use out of the Vercel upload.
@@ -238,6 +298,7 @@ The repository serves several targets. Each uses only part of it, and `.vercelig
 |---|---|---|
 | Vercel (eve web agent) | `agent/`, `app/`, `components/`, `lib/`, `evals/`, and the root build configuration | Yes |
 | Antigravity IDE and `agy` CLI (initial plugin; others planned) | `plugin/` | No |
+| Claude Code (plugin, loaded with `--plugin-dir` or installed from a marketplace) | `claude-plugin/` | No |
 | Local LLMs (Ollama, LM Studio, llama.cpp, vLLM, Hugging Face TGI) | `tests/rulings/` with `agent/instructions.md` as the system prompt | No |
 | Coding-agent sessions (Claude Code, Codex, GitHub Copilot) | `AGENTS.md`, which `CLAUDE.md` imports | Yes (small; required by the template) |
 | Chat assistants with custom instructions (Claude.ai Projects, others) | `agent/instructions.md` or `plugin/core-protocol.md`, pasted or uploaded as project instructions | — |
