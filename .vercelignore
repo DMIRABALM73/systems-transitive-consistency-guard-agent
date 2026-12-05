@@ -7,8 +7,10 @@ node_modules
 dist
 
 # Not part of the Vercel deployment. These files serve other targets:
-# the Antigravity plugin, local LLM regression tests, and maintenance scripts.
+# the Antigravity plugin, the Claude Code plugin, local LLM regression tests,
+# and maintenance scripts.
 plugin
+claude-plugin
 tests
 scripts
 .temp-specs
