@@ -11,6 +11,7 @@ dist
 # and maintenance scripts.
 plugin
 claude-plugin
+.claude-plugin
 tests
 scripts
 .temp-specs
