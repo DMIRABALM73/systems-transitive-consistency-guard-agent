@@ -1,0 +1,13 @@
+{
+  "name": "transitive-consistency-guard",
+  "version": "1.0.0",
+  "description": "Detects transitive (A -> B -> C -> !A), direct, and systemic violations of mandatory Tier 1 rules across workspace docs and resolves them using Lex Superior and Defeasible Logic.",
+  "author": {
+    "name": "David Mirabal",
+    "url": "https://www.linkedin.com/in/david-mirabal-b6799130/"
+  },
+  "homepage": "https://github.com/DMIRABALM73/systems-transitive-consistency-guard-agent",
+  "repository": "https://github.com/DMIRABALM73/systems-transitive-consistency-guard-agent",
+  "license": "MIT",
+  "keywords": ["governance", "consistency", "guardrails", "architecture", "audit"]
+}

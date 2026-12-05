@@ -58,10 +58,10 @@ Run the validation the task requests. When it does not establish the behavior yo
 
 ## Validate protocol changes
 
-`agent/instructions.md` is the core protocol, and `plugin/core-protocol.md` is its copy for the Antigravity plugin. After changing either the protocol or anything under `plugin/`:
+`agent/instructions.md` is the core protocol. `plugin/core-protocol.md` is its copy for the Antigravity plugin; `claude-plugin/core-protocol.md`, `claude-plugin/skills/audit-rule-chain/references/core-protocol.md`, and the embedded copy in `claude-plugin/agents/consistency-auditor.md` are its copies for the Claude Code plugin. After changing the protocol, or anything under `plugin/` or `claude-plugin/`:
 
 ```sh
-pnpm plugin:sync     # copy agent/instructions.md into the plugin
+pnpm plugin:sync     # copy agent/instructions.md into every packaged plugin
 pnpm test:oracle     # deterministic check of encoded cases; no model needed
 pnpm test:rulings    # case-ruling suite against local models; exits 1 on regression
 ```

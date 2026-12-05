@@ -124,9 +124,15 @@ function slug(name) {
 // ---------- protocol sync ----------
 
 const protocol = readFileSync(join(ROOT, "agent", "instructions.md"), "utf8");
-const pluginCopy = join(ROOT, "plugin", "core-protocol.md");
-if (!existsSync(pluginCopy) || readFileSync(pluginCopy, "utf8") !== protocol) {
-  fail("plugin/core-protocol.md differs from agent/instructions.md, so the plugin and the eve agent would follow different rules. Run: pnpm plugin:sync");
+const packagedCopies = [
+  join(ROOT, "plugin", "core-protocol.md"),
+  join(ROOT, "claude-plugin", "core-protocol.md"),
+  join(ROOT, "claude-plugin", "skills", "audit-rule-chain", "references", "core-protocol.md"),
+];
+for (const copy of packagedCopies) {
+  if (!existsSync(copy) || readFileSync(copy, "utf8") !== protocol) {
+    fail(`${rel(copy)} differs from agent/instructions.md, so that plugin and the eve agent would follow different rules. Run: pnpm plugin:sync`);
+  }
 }
 
 // ---------- several models: one child process each, then a comparison ----------
