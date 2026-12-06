@@ -55,7 +55,7 @@ for (const target of SPLICES) {
   }
   const have = readFileSync(target, "utf8");
   const start = have.indexOf(BEGIN);
-  const end = have.indexOf(END);
+  const end = start === -1 ? -1 : have.indexOf(END, start + BEGIN.length);
   if (start === -1 || end === -1 || end < start) {
     console.error(`${rel(target)} is missing the core-protocol markers; cannot sync its embedded protocol.`);
     outOfSync = true;
@@ -73,8 +73,10 @@ for (const target of SPLICES) {
   changed = true;
 }
 
+if (outOfSync) {
+  process.exit(1);
+}
 if (check) {
-  if (outOfSync) process.exit(1);
   console.log("All packaged protocol copies are in sync.");
 } else if (!changed) {
   console.log("All packaged protocol copies were already in sync.");

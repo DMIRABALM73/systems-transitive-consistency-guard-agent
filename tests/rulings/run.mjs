@@ -134,6 +134,25 @@ for (const copy of packagedCopies) {
     fail(`${rel(copy)} differs from agent/instructions.md, so that plugin and the eve agent would follow different rules. Run: pnpm plugin:sync`);
   }
 }
+const embeddedCopy = join(ROOT, "claude-plugin", "agents", "consistency-auditor.md");
+const embeddedBegin = "<!-- BEGIN CORE PROTOCOL (synced from agent/instructions.md by scripts/sync-plugin-protocol.mjs) -->";
+const embeddedEnd = "<!-- END CORE PROTOCOL -->";
+if (!existsSync(embeddedCopy)) {
+  fail(`${rel(embeddedCopy)} does not exist, so the plugin cannot include the core protocol.`);
+}
+const embedded = readFileSync(embeddedCopy, "utf8");
+const embeddedStart = embedded.indexOf(embeddedBegin);
+const embeddedEndIndex = embeddedStart === -1 ? -1 : embedded.indexOf(embeddedEnd, embeddedStart + embeddedBegin.length);
+if (embeddedStart === -1 || embeddedEndIndex === -1) {
+  fail(`${rel(embeddedCopy)} is missing the core-protocol markers. Run: pnpm plugin:sync`);
+}
+const embeddedRegion = embedded.slice(embeddedStart + embeddedBegin.length, embeddedEndIndex);
+const embeddedProtocol = embeddedRegion.startsWith("\n\n")
+  ? embeddedRegion.slice(2).replace(/\n$/, "")
+  : embeddedRegion.replace(/^\n/, "").replace(/\n$/, "");
+if (embeddedProtocol !== protocol) {
+  fail(`${rel(embeddedCopy)}'s embedded protocol differs from agent/instructions.md, so the plugin and the eve agent would follow different rules. Run: pnpm plugin:sync`);
+}
 
 // ---------- several models: one child process each, then a comparison ----------
 
