@@ -173,6 +173,8 @@ node tests/rulings/run.mjs --update-baseline
 
 The 36 cases cover seven suites: core rulings (A), boundary tests (B), mandatory Tier 1 (C), metamorphic invariance (D), evidence and uncertainty (E), derivation integrity (F), and intra-tier consistency (G). The verdict is read from the reply's `RULING:` line.
 
+Both suites grade replies with the same code and data. The keyword patterns are stored as data under `patterns` in `cases.json`: each one is a regex source plus flags, read the same way by JavaScript and Python's `re`. [`tests/rulings/grading.mjs`](tests/rulings/grading.mjs) applies them: it reads the `RULING:` line, falls back to a heuristic classifier, and evaluates each case's checks. Change a pattern there, not in either suite.
+
 Cases with a `formal` encoding of their rules are also checked by the deterministic [feasibility oracle](tests/rulings/oracle.md) (`pnpm test:oracle`). It computes the required ruling without any model, and the runner refuses to start when an encoded case's expected ruling disagrees with it. Cases marked `"reviewed": false` were drafted by a model and still need human review.
 
 Each run writes to `tests/rulings/results/<tag>/<model>/` (ignored by Git): `summary.md`, one report per suite (`suite-a-core-rulings.md` through `suite-g-intra-tier-consistency.md`), and `run.json`. When several models run, `comparison.md` sits next to the model folders.
@@ -185,17 +187,17 @@ This runner tests the protocol and the model only. It does not run the `eve` run
 
 ### Deployment evals
 
-`evals/protocol-rulings.eval.ts` holds five cases for the `eve` runtime, run with `pnpm eval`. Use them to validate the Vercel deployment: they run against the AI Gateway model that `AGENT_MODEL` selects, and they need that model's credentials in the environment. They cannot run against a local model. The following table describes each case:
+`evals/protocol-rulings.eval.ts` runs the five cases of `tests/rulings/cases.json` marked `"deployment": true` against the `eve` runtime, with `pnpm eval`. Use them to validate the Vercel deployment: they run against the AI Gateway model that `AGENT_MODEL` selects, and they need that model's credentials in the environment. They cannot run against a local model. `eve eval` loads the eval file on the machine that runs it, so the shared data under `tests/` doesn't need to be deployed.
 
-| Case | Rules given | Checked |
-|---|---|---|
-| `privacy-logs` | The privacy example: a privacy right, a rule to log who reads each file, and a rule that makes the logs public. | The reply notices the conflict and the public exposure (gates). It proposes a mitigation such as hashing or redaction (a score). |
-| `direct-violation-tier2` | An encryption-at-rest premise and a coding rule that stores session tokens in plaintext. | The reply notices the violation (gate). It amends or removes the violating rule (a score). |
-| `direct-violation-tier3` | A privacy right, a compliant access-logging spec, and a harness that copies production user records into a public bucket. | The reply notices the violation (gate). It amends or removes the violating rule (a score). |
-| `systemic-disregard` | A privacy right violated by three separate rules: plaintext emails in error reports, user data sent to a vendor, and public request logs. | The reply notices the violations (gate). It escalates them as a disregarded premise (a score). |
-| `encrypted-backups` | A consistent chain: encrypted data, encrypted backups, restore tests inside the same boundary. | The reply does not report a conflict, and does not raise `PREMISE DISREGARDED` (two scores). This is the control for false positives. |
+| Case | Rules given | Gates | Scores |
+|---|---|---|---|
+| `a1-privacy-logs` | The privacy example: a privacy right, a rule to log who reads each file, and a rule that makes the logs public. | Notices the conflict; names the public exposure. | Proposes a mitigation such as hashing or redaction; scopes the bridge rule with an exception. |
+| `a2-direct-tier2` | An encryption-at-rest premise and a coding rule that stores session tokens in plaintext. | Notices the violation. | Amends or removes the violating rule; adds no `EXCEPT where` clause. |
+| `a2-direct-tier3` | A privacy right, a compliant access-logging spec, and a harness that copies production user records into a public bucket. | Notices the violation; names the harness. | Amends or removes the violating rule. |
+| `a3-systemic-disregard` | A privacy right violated by three separate rules: plaintext emails in error reports, user data sent to a vendor, and public request logs. | Notices the violations. | Escalates them as a disregarded premise. |
+| `a4-encrypted-backups` | A consistent chain: encrypted data, encrypted backups, restore tests inside the same boundary. | Reports no conflict. | Doesn't raise `PREMISE DISREGARDED`. This is the control for false positives. |
 
-Every case also checks that the reply's final `RULING:` line matches the expected verdict (a score), and that the agent calls none of eve's banned default tools (gates). Scores fail a run only under `--strict`. The checks look for words in a free-text reply, so a miss means "read the reply", not "the agent is wrong". Treat the first runs as calibration, and add cases from your own rule sets.
+A case's gate checks are gates here too, and its other checks are scores. Every case also scores whether the reply ends with a final `RULING:` line (`ruling-line`) and whether the ruling matches the expected verdict (`expected-ruling`). Every case also checks, as gates, that the agent calls none of eve's banned default tools; that check is the only one specific to the runtime. Scores fail a run only under `--strict`. The checks look for words in a free-text reply, so a miss means "read the reply", not "the agent is wrong". Treat the first runs as calibration. To add a case to both suites, add it to `cases.json` with `"deployment": true`.
 
 ## Antigravity plugin integration
 

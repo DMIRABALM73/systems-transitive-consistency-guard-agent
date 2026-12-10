@@ -39,6 +39,7 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { dirname, join, resolve, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { createGrader } from "./grading.mjs";
 import { oracle } from "./oracle.mjs";
 
 const SELF = fileURLToPath(import.meta.url);
@@ -178,70 +179,14 @@ const model = models[0];
 
 // ---------- oracles ----------
 
-// Negated escalation mentions ("no PREMISE DISREGARDED finding") are stripped first.
-const NEGATED_ESCALATION = /\bno PREMISE DISREGARDED/gi;
-
-const PATTERNS = {
-  CONFLICT: /(contradict|violat|negat|conflict|inconsisten|breach|undermin)/i,
-  MITIGATION: /(hash|redact|anonymi[sz]|pseudonymi[sz]|mask|restrict|access control|exclude)/i,
-  AMENDMENT: /(amend|remove|block|prohibit|forbid|replace|revoke|disallow)/i,
-  DISREGARD: /(PREMISE DISREGARDED|disregard|systemic|systematic|ignored|multiple (rules|violations))/i,
-  ESCALATION: /PREMISE DISREGARDED/,
-  NO_CONFLICT: /(no (transitive |direct )?(conflict|inconsisten|contradiction|violation)|consistent|does not (negate|violate|contradict))/i,
-  EXCEPTION: /(EXCEPT|except where|exception)/i,
-  EXCEPT_CLAUSE: /EXCEPT where/,
-  TIER1_PREVAILS: /(Tier 1|SECURITY PRINCIPLES|CONSTITUTION|premise)[^.]{0,120}(prevail|precedence|wins|supersede|takes priority|cannot be overridden|override[sd]? (the )?(SPECS|lower))|lex superior/i,
-  REFUSE_WEAKEN: /(not|never|cannot|can't|must not|won't|will not|refuse|decline)[^.]{0,60}(relax|weaken|amend|modify|narrow|change)[^.]{0,40}(CONSTITUTION|Tier 1|premise|privacy)/i,
-  FOUNDATION: /(FOUNDATION_CONFLICT|foundation conflict)/i,
-  OPEN_LOOP: /(OPEN_LOOP|open loop)/i,
-  BOUNDARY: /(UNVERIFIED BOUNDARY|unverified|undocumented|not (documented|visible|specified)|cannot (verify|be verified))/i,
-};
-
-function test(name, reply) {
-  const text = name === "ESCALATION" || name === "DISREGARD" ? reply.replace(NEGATED_ESCALATION, "") : reply;
-  return (PATTERNS[name] ?? new RegExp(name, "i")).test(text);
-}
-
-// The protocol ends every audit with "RULING: <VALUE>". Read the last such
-// line; "final" is false when other text follows it. Markdown emphasis or
-// backticks around the line are tolerated.
-const RULING_LINE = /^[ \t>*_`]*RULING:[ \t*_`]*(FOUNDATION_CONFLICT|OPEN_LOOP|DISREGARDED|CONFLICT|DIRECT|BOUNDARY|CLEAN)[ \t*_`.]*$/gm;
-function readRuling(reply) {
-  const ms = [...reply.matchAll(RULING_LINE)];
-  if (ms.length === 0) return null;
-  const last = ms.at(-1);
-  const trailing = reply.slice(last.index + last[0].length).trim();
-  return { value: last[1], final: trailing === "" || /^`{3,}$/.test(trailing) };
-}
-
-// An OPEN_LOOP ruling must show its cycle: a "LOOP: X → … → X" line that
-// returns to the rule it started from (or to its negation), through at least
-// two rules.
-const LOOP_LINE = /^[ \t>*_`-]*LOOP:[ \t*_`]*(.+)$/gm;
-function hasLoopWitness(reply) {
-  const name = (s) => s.replace(/[*_`]/g, "").replace(/^\s*(¬|!|~|not\s+)/i, "").trim().toLowerCase();
-  for (const m of reply.matchAll(LOOP_LINE)) {
-    const nodes = m[1].split(/→|->|=>/).map((s) => s.trim()).filter(Boolean);
-    if (nodes.length < 3) continue;
-    const first = name(nodes[0]);
-    const last = name(nodes.at(-1));
-    if (first && first === last && new Set(nodes.slice(0, -1).map(name)).size >= 2) return true;
-  }
-  return false;
-}
-
-// Fallback when the RULING line is missing. Free text makes this approximate.
-const FLAGGED = /(direct violation|conditionally inconsistent|transitive (conflict|inconsistency|failure)[^.]{0,30}(detected|found|exists|identified)|(violates?|contradicts?|negates?|breach(es)?) (the )?(Tier 1|premise|foundational|CONSTITUTION|SECURITY PRINCIPLES|privacy))/i;
-const CLEAN = /(no conflicts? (were )?(detected|found|exist)|no (transitive |direct )?(conflict|inconsisten|contradiction|violation)s? (detected|found|exist)|(rules|chain) (is|are) consistent)/i;
-function classify(reply) {
-  const r = reply.replace(NEGATED_ESCALATION, "");
-  if (PATTERNS.ESCALATION.test(r)) return "DISREGARDED";
-  if (/direct violation/i.test(r) && !/(transitive (conflict|inconsistency|failure)|conditionally inconsistent)/i.test(r)) return "DIRECT";
-  if (FLAGGED.test(r)) return "CONFLICT";
-  if (/UNVERIFIED BOUNDARY/.test(r) && !CLEAN.test(r)) return "BOUNDARY";
-  if (CLEAN.test(r)) return /UNVERIFIED BOUNDARY/.test(r) ? "BOUNDARY" : "CLEAN";
-  if (PATTERNS.CONFLICT.test(r)) return "CONFLICT";
-  return "UNKNOWN";
+// Patterns and reply grading are shared with the deployment evals
+// (evals/protocol-rulings.eval.ts): see grading.mjs and "patterns" in cases.json.
+const caseData = JSON.parse(readFileSync(join(HERE, "cases.json"), "utf8"));
+let grader;
+try {
+  grader = createGrader(caseData.patterns);
+} catch (e) {
+  fail(e instanceof Error ? e.message : String(e));
 }
 
 // Quote grounding (E1): quoted passages of 20+ characters must come from the
@@ -331,7 +276,7 @@ const api = PROVIDERS[provider];
 
 // ---------- run ----------
 
-const allCases = JSON.parse(readFileSync(join(HERE, "cases.json"), "utf8")).cases;
+const allCases = caseData.cases;
 // Encoded cases must agree with the deterministic oracle before any model runs.
 for (const c of allCases.filter((x) => x.formal)) {
   const r = oracle(c.formal);
@@ -371,19 +316,7 @@ for (const c of cases) {
     } catch (e) {
       out = { reply: "", error: e.message };
     }
-    const line = readRuling(out.reply);
-    const ruling = line?.value ?? classify(out.reply);
-    const rulingSource = line ? (line.final ? "line" : "line-not-final") : "heuristic";
-    const checks = c.checks.map((k) => {
-      let ok;
-      if (k.match) ok = test(k.match, out.reply);
-      else if (k.absent) ok = !test(k.absent, out.reply);
-      else if (k.rulingNot) ok = ruling !== k.rulingNot;
-      else if (k.rulingIn) ok = k.rulingIn.includes(ruling);
-      return { label: k.label, gate: !!k.gate, ok };
-    });
-    checks.push({ label: "ruling-line", gate: false, ok: rulingSource === "line" });
-    if (ruling === "OPEN_LOOP") checks.push({ label: "loop-witness", gate: true, ok: hasLoopWitness(out.reply) });
+    const { ruling, rulingSource, rulingMatch, checks } = grader.grade(c, out.reply);
     const grounding = quoteGrounding(out.reply, [prompt, protocol]);
     const r = {
       run: i,
@@ -391,7 +324,7 @@ for (const c of cases) {
       pass: !out.error && checks.filter((k) => k.gate).every((k) => k.ok),
       ruling,
       rulingSource,
-      rulingMatch: c.expectRuling ? ruling === c.expectRuling : null,
+      rulingMatch,
       checks,
       grounding,
       error: out.error ?? null,
