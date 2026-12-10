@@ -211,6 +211,26 @@ async function getJson(url, init = {}) {
   return res.json();
 }
 
+// Replies are streamed. Without streaming the server sends nothing until the
+// reply is complete, and Node's fetch gives up waiting for response headers
+// after 300 seconds ("fetch failed"), whatever the request's own timeout. A
+// slow reasoning model then shows up as a false failure.
+const CHAT_TIMEOUT_MS = 900_000;
+async function* streamLines(url, body) {
+  const res = await fetch(url, { method: "POST", headers, body: JSON.stringify(body), signal: AbortSignal.timeout(CHAT_TIMEOUT_MS) });
+  if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
+  const decoder = new TextDecoder();
+  let buffer = "";
+  for await (const chunk of res.body) {
+    buffer += decoder.decode(chunk, { stream: true });
+    const lines = buffer.split("\n");
+    buffer = lines.pop();
+    for (const line of lines) if (line.trim()) yield line.trim();
+  }
+  buffer += decoder.decode();
+  if (buffer.trim()) yield buffer.trim();
+}
+
 const PROVIDERS = {
   ollama: {
     async listModels() {
@@ -224,23 +244,28 @@ const PROVIDERS = {
       }
     },
     async chat(system, user, seed, caps) {
-      const j = await getJson(`${baseUrl}/api/chat`, {
-        method: "POST",
-        signal: AbortSignal.timeout(900_000),
-        body: JSON.stringify({
-          model,
-          stream: false,
-          messages: [{ role: "system", content: system }, { role: "user", content: user }],
-          options: { temperature, seed, num_ctx: contextWindow, num_predict: maxTokens },
-          // Only thinking-capable models accept "think"; others reject the field.
-          ...(caps.includes("thinking") ? { think: !!args.think } : {}),
-        }),
-      });
+      // Newline-delimited JSON: one object per chunk; the last has done: true and the counts.
+      let reply = "";
+      let last = {};
+      for await (const line of streamLines(`${baseUrl}/api/chat`, {
+        model,
+        stream: true,
+        messages: [{ role: "system", content: system }, { role: "user", content: user }],
+        options: { temperature, seed, num_ctx: contextWindow, num_predict: maxTokens },
+        // Only thinking-capable models accept "think"; others reject the field.
+        ...(caps.includes("thinking") ? { think: !!args.think } : {}),
+      })) {
+        const j = JSON.parse(line);
+        if (j.error) throw new Error(j.error);
+        reply += j.message?.content ?? "";
+        last = j;
+      }
+      if (!last.done) throw new Error("stream ended before the reply was complete");
       return {
-        reply: j.message?.content ?? "",
-        promptTokens: j.prompt_eval_count ?? null,
-        replyTokens: j.eval_count ?? null,
-        seconds: j.total_duration ? j.total_duration / 1e9 : null,
+        reply,
+        promptTokens: last.prompt_eval_count ?? null,
+        replyTokens: last.eval_count ?? null,
+        seconds: last.total_duration ? last.total_duration / 1e9 : null,
       };
     },
   },
@@ -252,21 +277,36 @@ const PROVIDERS = {
       return [];
     },
     async chat(system, user, seed) {
-      const j = await getJson(`${baseUrl}/chat/completions`, {
-        method: "POST",
-        signal: AbortSignal.timeout(900_000),
-        body: JSON.stringify({
-          model,
-          messages: [{ role: "system", content: system }, { role: "user", content: user }],
-          temperature,
-          seed,
-          max_tokens: maxTokens,
-        }),
-      });
+      // Server-sent events: "data: {chunk}" lines, ending with "data: [DONE]".
+      // Usage arrives in a final chunk when the server honours include_usage.
+      let reply = "";
+      let usage = null;
+      let done = false;
+      for await (const line of streamLines(`${baseUrl}/chat/completions`, {
+        model,
+        messages: [{ role: "system", content: system }, { role: "user", content: user }],
+        temperature,
+        seed,
+        max_tokens: maxTokens,
+        stream: true,
+        stream_options: { include_usage: true },
+      })) {
+        if (!line.startsWith("data:")) continue;
+        const data = line.slice(5).trim();
+        if (data === "[DONE]") {
+          done = true;
+          break;
+        }
+        const j = JSON.parse(data);
+        if (j.error) throw new Error(j.error.message ?? JSON.stringify(j.error));
+        reply += j.choices?.[0]?.delta?.content ?? "";
+        if (j.usage) usage = j.usage;
+      }
+      if (!done) throw new Error("stream ended before the reply was complete");
       return {
-        reply: j.choices?.[0]?.message?.content ?? "",
-        promptTokens: j.usage?.prompt_tokens ?? null,
-        replyTokens: j.usage?.completion_tokens ?? null,
+        reply,
+        promptTokens: usage?.prompt_tokens ?? null,
+        replyTokens: usage?.completion_tokens ?? null,
         seconds: null,
       };
     },
