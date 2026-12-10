@@ -23,9 +23,14 @@ import { createGrader } from "../tests/rulings/grading.mjs";
 // the default tools it must not have, so a regression that restores one shows up.
 const NOT_AVAILABLE = ["bash", "write_file", "edit_file", "web_fetch", "web_search", "agent"] as const;
 
+// Exactly one of match, absent, rulingNot or rulingIn is set.
 interface Check {
   readonly label: string;
   readonly gate?: boolean;
+  readonly match?: string;
+  readonly absent?: string;
+  readonly rulingNot?: string;
+  readonly rulingIn?: readonly string[];
 }
 
 interface Case {

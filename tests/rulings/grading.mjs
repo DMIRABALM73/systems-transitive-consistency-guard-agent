@@ -42,6 +42,10 @@ const REQUIRED = ["NEGATED_ESCALATION", "ESCALATION", "CONFLICT", "FLAGGED", "CL
 export function createGrader(spec) {
   const missing = REQUIRED.filter((name) => !spec?.[name]);
   if (missing.length) throw new Error(`cases.json patterns lack: ${missing.join(", ")}`);
+  // Only "i" or no flags: "g" or "y" would make test() stateful across calls,
+  // and other flags have no counterpart in Python's re.
+  const badFlags = Object.entries(spec).filter(([, p]) => !["", "i"].includes(p.flags ?? ""));
+  if (badFlags.length) throw new Error(`cases.json patterns may only use the flag "i": ${badFlags.map(([name, p]) => `${name} ("${p.flags}")`).join(", ")}`);
   const P = Object.fromEntries(Object.entries(spec).map(([name, p]) => [name, new RegExp(p.regex, p.flags ?? "")]));
   const n = spec.NEGATED_ESCALATION;
   const negated = new RegExp(n.regex, `${n.flags ?? ""}g`);

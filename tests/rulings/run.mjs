@@ -186,7 +186,7 @@ let grader;
 try {
   grader = createGrader(caseData.patterns);
 } catch (e) {
-  fail(e.message);
+  fail(e instanceof Error ? e.message : String(e));
 }
 
 // Quote grounding (E1): quoted passages of 20+ characters must come from the
