@@ -15,7 +15,9 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const rel = (p) => relative(ROOT, p).replace(/\\/g, "/");
-const protocol = readFileSync(join(ROOT, "agent", "instructions.md"), "utf8");
+// Git's core.autocrlf rewrites line endings on checkout, so compare and write LF-normalized text.
+const readText = (p) => readFileSync(p, "utf8").replaceAll("\r\n", "\n");
+const protocol = readText(join(ROOT, "agent", "instructions.md"));
 
 // Whole-file copies: the target's entire content must equal agent/instructions.md.
 const COPIES = [
@@ -35,7 +37,7 @@ let changed = false;
 let outOfSync = false;
 
 for (const target of COPIES) {
-  const have = existsSync(target) ? readFileSync(target, "utf8") : null;
+  const have = existsSync(target) ? readText(target) : null;
   if (have === protocol) continue;
   if (check) {
     console.error(`${rel(target)} is out of sync with agent/instructions.md. Run: pnpm plugin:sync`);
@@ -53,7 +55,7 @@ for (const target of SPLICES) {
     outOfSync = true;
     continue;
   }
-  const have = readFileSync(target, "utf8");
+  const have = readText(target);
   const start = have.indexOf(BEGIN);
   const end = start === -1 ? -1 : have.indexOf(END, start + BEGIN.length);
   if (start === -1 || end === -1 || end < start) {

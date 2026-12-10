@@ -123,14 +123,16 @@ function slug(name) {
 
 // ---------- protocol sync ----------
 
-const protocol = readFileSync(join(ROOT, "agent", "instructions.md"), "utf8");
+// Git's core.autocrlf rewrites line endings on checkout, so compare LF-normalized text.
+const readText = (p) => readFileSync(p, "utf8").replaceAll("\r\n", "\n");
+const protocol = readText(join(ROOT, "agent", "instructions.md"));
 const packagedCopies = [
   join(ROOT, "plugin", "core-protocol.md"),
   join(ROOT, "claude-plugin", "core-protocol.md"),
   join(ROOT, "claude-plugin", "skills", "audit-rule-chain", "references", "core-protocol.md"),
 ];
 for (const copy of packagedCopies) {
-  if (!existsSync(copy) || readFileSync(copy, "utf8") !== protocol) {
+  if (!existsSync(copy) || readText(copy) !== protocol) {
     fail(`${rel(copy)} differs from agent/instructions.md, so that plugin and the eve agent would follow different rules. Run: pnpm plugin:sync`);
   }
 }
@@ -140,17 +142,15 @@ const embeddedEnd = "<!-- END CORE PROTOCOL -->";
 if (!existsSync(embeddedCopy)) {
   fail(`${rel(embeddedCopy)} does not exist, so the plugin cannot include the core protocol.`);
 }
-const embedded = readFileSync(embeddedCopy, "utf8");
+const embedded = readText(embeddedCopy);
 const embeddedStart = embedded.indexOf(embeddedBegin);
 const embeddedEndIndex = embeddedStart === -1 ? -1 : embedded.indexOf(embeddedEnd, embeddedStart + embeddedBegin.length);
 if (embeddedStart === -1 || embeddedEndIndex === -1) {
   fail(`${rel(embeddedCopy)} is missing the core-protocol markers. Run: pnpm plugin:sync`);
 }
+// Same layout scripts/sync-plugin-protocol.mjs writes: a blank line, the protocol, a newline.
 const embeddedRegion = embedded.slice(embeddedStart + embeddedBegin.length, embeddedEndIndex);
-const embeddedProtocol = embeddedRegion.startsWith("\n\n")
-  ? embeddedRegion.slice(2).replace(/\n$/, "")
-  : embeddedRegion.replace(/^\n/, "").replace(/\n$/, "");
-if (embeddedProtocol !== protocol) {
+if (embeddedRegion !== `\n\n${protocol}\n`) {
   fail(`${rel(embeddedCopy)}'s embedded protocol differs from agent/instructions.md, so the plugin and the eve agent would follow different rules. Run: pnpm plugin:sync`);
 }
 
