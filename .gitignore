@@ -11,3 +11,7 @@ dist
 
 .temp-specs/**
 tests/rulings/results/
+
+# Python
+__pycache__/
+.venv/

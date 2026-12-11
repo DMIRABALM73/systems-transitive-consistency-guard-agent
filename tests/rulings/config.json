@@ -1,5 +1,5 @@
 {
-  "$comment": "Local LLM settings for the case-ruling suite. 'provider' is 'ollama' (native API: context window and thinking control) or 'openai' (any OpenAI-compatible server: LM Studio, llama.cpp, vLLM, Ollama /v1). Environment variables RULINGS_PROVIDER, RULINGS_BASE_URL, RULINGS_MODELS (comma-separated), and RULINGS_API_KEY override these values; CLI flags override both. 'modelOptions' overrides 'options' for one model. 'regression.minRulingMatch' is the minimum capability level: a model whose baseline ruling match is below it is informational, so its regressions are reported but do not fail the run.",
+  "$comment": "Local LLM settings for the case-ruling suite. 'provider' is 'ollama' (native API: context window and thinking control) or 'openai' (any OpenAI-compatible server: LM Studio, llama.cpp, vLLM, Ollama /v1). Environment variables RULINGS_PROVIDER, RULINGS_BASE_URL, RULINGS_MODELS (comma-separated), and RULINGS_API_KEY override these values; CLI flags override both. 'modelOptions' overrides 'options' for one model. 'regression.minRulingMatch' is the minimum capability level: a model whose baseline ruling match is below it is informational, so its regressions are reported but do not fail the run. 'claude' configures tests/rulings/run_claude.py, which runs the same cases against a Claude model through the Anthropic API: 'model', 'effort' (low to max), 'maxTokens' (thinking included), 'runs', and 'concurrency'. RULINGS_CLAUDE_MODEL and --model override 'claude.model'.",
   "provider": "ollama",
   "baseUrl": "http://localhost:11434",
   "models": [
@@ -18,6 +18,13 @@
       "maxTokens": 16384,
       "contextWindow": 24576
     }
+  },
+  "claude": {
+    "model": "claude-haiku-5-5",
+    "effort": "medium",
+    "maxTokens": 32000,
+    "runs": 1,
+    "concurrency": 4
   },
   "regression": {
     "baselineDir": "baselines",

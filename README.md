@@ -185,6 +185,37 @@ Each run writes to `tests/rulings/results/<tag>/<model>/` (ignored by Git): `sum
 
 This runner tests the protocol and the model only. It does not run the `eve` runtime, so it cannot check tools or tool restrictions; the deployment evals cover those.
 
+#### Claude models
+
+[`tests/rulings/run_claude.py`](tests/rulings/run_claude.py) runs the same cases from this machine against a Claude model through the Anthropic API. It is the Python counterpart of `run.mjs`: same cases, same grading, same `run.json` and baseline format, same regression rule. The model and its settings are in the `claude` section of [`tests/rulings/config.json`](tests/rulings/config.json); the default is `claude-haiku-5-5` at effort `medium`.
+
+| Setting | `config.json` (`claude`) | Environment variable | Flag |
+|---|---|---|---|
+| Model | `model` | `RULINGS_CLAUDE_MODEL` | `--model` |
+| Effort: `low`, `medium`, `high`, `xhigh`, `max` | `effort` | — | `--effort` |
+| Reply token limit, thinking included | `maxTokens` | — | `--max-tokens` |
+| Runs per case | `runs` | — | `--runs` |
+| Requests in flight at once | `concurrency` | — | `--concurrency` |
+
+```bash
+# One-time setup: Python 3.10 or later, then the Anthropic SDK
+python -m venv tests/rulings/.venv
+tests/rulings/.venv/Scripts/python -m pip install -r tests/rulings/requirements.txt   # macOS/Linux: tests/rulings/.venv/bin/python
+
+# Credentials: the SDK's own lookup
+ant auth login   # or set ANTHROPIC_API_KEY
+
+# Run every case on the configured model and compare it with its baseline
+tests/rulings/.venv/Scripts/python tests/rulings/run_claude.py --fail-on-regression
+
+# Run suite A only, at a higher effort
+tests/rulings/.venv/Scripts/python tests/rulings/run_claude.py --suite A --effort high
+```
+
+A run is billed to the account whose credentials the SDK finds. The protocol is sent as a cached system prompt, so after the first request most of each prompt is read from the cache. The model takes no temperature or seed, so repeated runs can differ; use `--runs` to see how much. The runner does not re-check encoded cases against the oracle: run `pnpm test:oracle` for that.
+
+`tests/rulings/grading.py` is a Python port of `grading.mjs`. `pnpm test:grading-parity` grades the same replies with both, about 50,000 gradings including every reply saved under `results/`, and fails on any difference. Run it after changing either grader.
+
 ### Deployment evals
 
 `evals/protocol-rulings.eval.ts` runs the five cases of `tests/rulings/cases.json` marked `"deployment": true` against the `eve` runtime, with `pnpm eval`. Use them to validate the Vercel deployment: they run against the AI Gateway model that `AGENT_MODEL` selects, and they need that model's credentials in the environment. They cannot run against a local model. `eve eval` loads the eval file on the machine that runs it, so the shared data under `tests/` doesn't need to be deployed.
