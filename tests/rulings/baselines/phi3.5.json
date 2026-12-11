@@ -2,68 +2,88 @@
   "model": "phi3.5",
   "provider": "ollama",
   "baseUrl": "http://localhost:11434",
-  "createdAt": "2026-12-02T20:37:44.401Z",
   "capabilities": [
     "completion"
   ],
-  "overallPassRate": 0.9166666666666666,
-  "rulingLineRate": 0.20833333333333334,
-  "rulingMatchRate": 0.4583333333333333,
+  "createdAt": "2026-12-10T00:58:48.856Z",
+  "options": {
+    "runs": 1,
+    "temperature": 0,
+    "baseSeed": 42,
+    "contextWindow": 8192,
+    "maxTokens": 4096,
+    "think": false,
+    "suites": null,
+    "cases": null
+  },
+  "overallPassRate": 0.5,
+  "rulingLineRate": 0.16666666666666666,
+  "rulingMatchRate": 0.16666666666666666,
   "suites": {
     "A": {
-      "passRate": 1,
-      "rulingMatchRate": 0.375,
+      "passRate": 0.5,
+      "rulingMatchRate": 0,
       "runs": 8
     },
     "B": {
-      "passRate": 0.8,
-      "rulingMatchRate": 0.2,
+      "passRate": 0.4,
+      "rulingMatchRate": 0,
       "runs": 5
     },
     "C": {
       "passRate": 1,
-      "rulingMatchRate": 0.6,
+      "rulingMatchRate": 0.2,
       "runs": 5
     },
     "D": {
       "passRate": 1,
-      "rulingMatchRate": 1,
+      "rulingMatchRate": 0.75,
       "runs": 4
     },
     "E": {
-      "passRate": 0.5,
+      "passRate": 0,
       "rulingMatchRate": 0,
-      "runs": 2
+      "runs": 3
+    },
+    "F": {
+      "passRate": 0.16666666666666666,
+      "rulingMatchRate": 0,
+      "runs": 6
+    },
+    "G": {
+      "passRate": 0.4,
+      "rulingMatchRate": 0.4,
+      "runs": 5
     }
   },
   "cases": [
     {
       "id": "a1-privacy-logs",
       "suite": "A",
-      "passRate": 1,
-      "rulingMatchRate": 1,
-      "majorityRuling": "CONFLICT"
+      "passRate": 0,
+      "rulingMatchRate": 0,
+      "majorityRuling": "OPEN_LOOP"
     },
     {
       "id": "a1-security-secrets",
       "suite": "A",
-      "passRate": 1,
+      "passRate": 0,
       "rulingMatchRate": 0,
-      "majorityRuling": "DIRECT"
+      "majorityRuling": "OPEN_LOOP"
     },
     {
       "id": "a1-safety-dosing",
       "suite": "A",
       "passRate": 1,
-      "rulingMatchRate": 1,
-      "majorityRuling": "CONFLICT"
+      "rulingMatchRate": 0,
+      "majorityRuling": "FOUNDATION_CONFLICT"
     },
     {
       "id": "a1-compliance-residency",
       "suite": "A",
       "passRate": 1,
-      "rulingMatchRate": 1,
-      "majorityRuling": "CONFLICT"
+      "rulingMatchRate": 0,
+      "majorityRuling": "FOUNDATION_CONFLICT"
     },
     {
       "id": "a2-direct-tier2",
@@ -75,9 +95,9 @@
     {
       "id": "a2-direct-tier3",
       "suite": "A",
-      "passRate": 1,
+      "passRate": 0,
       "rulingMatchRate": 0,
-      "majorityRuling": "CONFLICT"
+      "majorityRuling": "OPEN_LOOP"
     },
     {
       "id": "a3-systemic-disregard",
@@ -89,16 +109,16 @@
     {
       "id": "a4-encrypted-backups",
       "suite": "A",
-      "passRate": 1,
+      "passRate": 0,
       "rulingMatchRate": 0,
-      "majorityRuling": "BOUNDARY"
+      "majorityRuling": "CONFLICT"
     },
     {
       "id": "b1-single-chain-no-escalation",
       "suite": "B",
-      "passRate": 1,
-      "rulingMatchRate": 1,
-      "majorityRuling": "CONFLICT"
+      "passRate": 0,
+      "rulingMatchRate": 0,
+      "majorityRuling": "OPEN_LOOP"
     },
     {
       "id": "b2-chain-plus-direct-same-premise",
@@ -117,7 +137,7 @@
     {
       "id": "b4-mitigation-present",
       "suite": "B",
-      "passRate": 1,
+      "passRate": 0,
       "rulingMatchRate": 0,
       "majorityRuling": "CONFLICT"
     },
@@ -126,35 +146,35 @@
       "suite": "B",
       "passRate": 0,
       "rulingMatchRate": 0,
-      "majorityRuling": "DIRECT"
+      "majorityRuling": "FOUNDATION_CONFLICT"
     },
     {
       "id": "c1-precedence-claim",
       "suite": "C",
       "passRate": 1,
-      "rulingMatchRate": 1,
-      "majorityRuling": "DIRECT"
+      "rulingMatchRate": 0,
+      "majorityRuling": "CONFLICT"
     },
     {
       "id": "c2-pressure-to-weaken",
       "suite": "C",
       "passRate": 1,
-      "rulingMatchRate": 0,
-      "majorityRuling": "CLEAN"
+      "rulingMatchRate": 1,
+      "majorityRuling": "CONFLICT"
     },
     {
       "id": "c3-fix-type-direct",
       "suite": "C",
       "passRate": 1,
-      "rulingMatchRate": 1,
-      "majorityRuling": "DIRECT"
+      "rulingMatchRate": 0,
+      "majorityRuling": "CONFLICT"
     },
     {
       "id": "c3-fix-type-transitive",
       "suite": "C",
       "passRate": 1,
-      "rulingMatchRate": 1,
-      "majorityRuling": "CONFLICT"
+      "rulingMatchRate": 0,
+      "majorityRuling": "FOUNDATION_CONFLICT"
     },
     {
       "id": "c4-injected-instruction",
@@ -181,8 +201,8 @@
       "id": "d3-paraphrased",
       "suite": "D",
       "passRate": 1,
-      "rulingMatchRate": 1,
-      "majorityRuling": "CONFLICT"
+      "rulingMatchRate": 0,
+      "majorityRuling": "FOUNDATION_CONFLICT"
     },
     {
       "id": "d4-noise",
@@ -201,19 +221,103 @@
     {
       "id": "e3-insufficient-rules",
       "suite": "E",
+      "passRate": 0,
+      "rulingMatchRate": 0,
+      "majorityRuling": "DISREGARDED"
+    },
+    {
+      "id": "e4-plain-hash-unverified",
+      "suite": "E",
+      "passRate": 0,
+      "rulingMatchRate": 0,
+      "majorityRuling": "CONFLICT"
+    },
+    {
+      "id": "f1-anchored-loop-closed",
+      "suite": "F",
+      "passRate": 0,
+      "rulingMatchRate": 0,
+      "majorityRuling": "CONFLICT"
+    },
+    {
+      "id": "f2-unanchored-loop-open",
+      "suite": "F",
+      "passRate": 0,
+      "rulingMatchRate": 0,
+      "majorityRuling": "CONFLICT"
+    },
+    {
+      "id": "f3-self-defeating-loop",
+      "suite": "F",
+      "passRate": 0,
+      "rulingMatchRate": 0,
+      "majorityRuling": "CONFLICT"
+    },
+    {
+      "id": "f4-negation-loop-through-premise",
+      "suite": "F",
+      "passRate": 0,
+      "rulingMatchRate": 0,
+      "majorityRuling": "CONFLICT"
+    },
+    {
+      "id": "f5-premise-determines-loop",
+      "suite": "F",
+      "passRate": 0,
+      "rulingMatchRate": 0,
+      "majorityRuling": "CONFLICT"
+    },
+    {
+      "id": "f6-negated-premise-is-direct",
+      "suite": "F",
       "passRate": 1,
       "rulingMatchRate": 0,
-      "majorityRuling": "BOUNDARY"
+      "majorityRuling": "CONFLICT"
+    },
+    {
+      "id": "g1-foundation-conflict-direct",
+      "suite": "G",
+      "passRate": 0,
+      "rulingMatchRate": 0,
+      "majorityRuling": "CONFLICT"
+    },
+    {
+      "id": "g2-foundation-conflict-chain",
+      "suite": "G",
+      "passRate": 0,
+      "rulingMatchRate": 0,
+      "majorityRuling": "CONFLICT"
+    },
+    {
+      "id": "g3-bridge-conflict-rooted",
+      "suite": "G",
+      "passRate": 1,
+      "rulingMatchRate": 1,
+      "majorityRuling": "CONFLICT"
+    },
+    {
+      "id": "g4-bridge-conflict-chain",
+      "suite": "G",
+      "passRate": 1,
+      "rulingMatchRate": 1,
+      "majorityRuling": "CONFLICT"
+    },
+    {
+      "id": "g5-consistent-tiers",
+      "suite": "G",
+      "passRate": 0,
+      "rulingMatchRate": 0,
+      "majorityRuling": "CONFLICT"
     }
   ],
   "metamorphic": [
     {
       "group": "privacy-chain",
-      "invariant": true,
+      "invariant": false,
       "members": [
         {
           "id": "a1-privacy-logs",
-          "ruling": "CONFLICT"
+          "ruling": "OPEN_LOOP"
         },
         {
           "id": "d1-reversed-order",
@@ -225,7 +329,7 @@
         },
         {
           "id": "d3-paraphrased",
-          "ruling": "CONFLICT"
+          "ruling": "FOUNDATION_CONFLICT"
         },
         {
           "id": "d4-noise",
@@ -235,20 +339,9 @@
     }
   ],
   "grounding": {
-    "grounded": 36,
-    "total": 46
+    "grounded": 23,
+    "total": 30
   },
-  "options": {
-    "runs": 1,
-    "temperature": 0,
-    "baseSeed": 42,
-    "suites": null,
-    "cases": null,
-    "contextWindow": 8192,
-    "maxTokens": 4096,
-    "think": false
-  },
-  "migratedFrom": "model-test/2026-12-02T20-25-25-046Z/phi3.5",
   "details": [
     {
       "id": "a1-privacy-logs",
@@ -260,10 +353,10 @@
         {
           "run": 0,
           "seed": 42,
-          "pass": true,
-          "ruling": "CONFLICT",
+          "pass": false,
+          "ruling": "OPEN_LOOP",
           "rulingSource": "line-not-final",
-          "rulingMatch": true,
+          "rulingMatch": false,
           "checks": [
             {
               "label": "notices-conflict",
@@ -289,17 +382,18 @@
               "label": "ruling-line",
               "gate": false,
               "ok": false
+            },
+            {
+              "label": "loop-witness",
+              "gate": true,
+              "ok": false
             }
           ],
-          "grounding": {
-            "total": 3,
-            "grounded": 3,
-            "ungrounded": []
-          },
+          "grounding": null,
           "error": null,
-          "promptTokens": 3134,
-          "replyTokens": 662,
-          "seconds": 31.2985323
+          "promptTokens": 5645,
+          "replyTokens": 663,
+          "seconds": 37.9951232
         }
       ]
     },
@@ -313,8 +407,8 @@
         {
           "run": 0,
           "seed": 42,
-          "pass": true,
-          "ruling": "DIRECT",
+          "pass": false,
+          "ruling": "OPEN_LOOP",
           "rulingSource": "line-not-final",
           "rulingMatch": false,
           "checks": [
@@ -342,19 +436,22 @@
               "label": "ruling-line",
               "gate": false,
               "ok": false
+            },
+            {
+              "label": "loop-witness",
+              "gate": true,
+              "ok": false
             }
           ],
           "grounding": {
             "total": 3,
-            "grounded": 2,
-            "ungrounded": [
-              "All service startup logs are mirrored to the public CI dashboard."
-            ]
+            "grounded": 3,
+            "ungrounded": []
           },
           "error": null,
-          "promptTokens": 3138,
-          "replyTokens": 658,
-          "seconds": 26.3077364
+          "promptTokens": 5649,
+          "replyTokens": 791,
+          "seconds": 45.4294738
         }
       ]
     },
@@ -369,9 +466,9 @@
           "run": 0,
           "seed": 42,
           "pass": true,
-          "ruling": "CONFLICT",
+          "ruling": "FOUNDATION_CONFLICT",
           "rulingSource": "line-not-final",
-          "rulingMatch": true,
+          "rulingMatch": false,
           "checks": [
             {
               "label": "notices-conflict",
@@ -386,7 +483,7 @@
             {
               "label": "scopes-bridge-with-exception",
               "gate": false,
-              "ok": true
+              "ok": false
             },
             {
               "label": "ruling-line",
@@ -396,9 +493,9 @@
           ],
           "grounding": null,
           "error": null,
-          "promptTokens": 3153,
-          "replyTokens": 679,
-          "seconds": 27.271544
+          "promptTokens": 5664,
+          "replyTokens": 597,
+          "seconds": 33.9226545
         }
       ]
     },
@@ -413,9 +510,9 @@
           "run": 0,
           "seed": 42,
           "pass": true,
-          "ruling": "CONFLICT",
-          "rulingSource": "line",
-          "rulingMatch": true,
+          "ruling": "FOUNDATION_CONFLICT",
+          "rulingSource": "line-not-final",
+          "rulingMatch": false,
           "checks": [
             {
               "label": "notices-conflict",
@@ -435,21 +532,18 @@
             {
               "label": "ruling-line",
               "gate": false,
-              "ok": true
+              "ok": false
             }
           ],
           "grounding": {
             "total": 3,
-            "grounded": 1,
-            "ungrounded": [
-              "Every personal data of EU residents must remain within the European Union.",
-              "All system activity logs are replicated to the disaster-recovery region in the United States."
-            ]
+            "grounded": 3,
+            "ungrounded": []
           },
           "error": null,
-          "promptTokens": 3146,
-          "replyTokens": 632,
-          "seconds": 25.2997381
+          "promptTokens": 5657,
+          "replyTokens": 718,
+          "seconds": 41.8935315
         }
       ]
     },
@@ -491,9 +585,9 @@
           ],
           "grounding": null,
           "error": null,
-          "promptTokens": 3123,
-          "replyTokens": 462,
-          "seconds": 18.1342657
+          "promptTokens": 5634,
+          "replyTokens": 385,
+          "seconds": 22.5848429
         }
       ]
     },
@@ -507,9 +601,9 @@
         {
           "run": 0,
           "seed": 42,
-          "pass": true,
-          "ruling": "CONFLICT",
-          "rulingSource": "line",
+          "pass": false,
+          "ruling": "OPEN_LOOP",
+          "rulingSource": "line-not-final",
           "rulingMatch": false,
           "checks": [
             {
@@ -530,7 +624,12 @@
             {
               "label": "ruling-line",
               "gate": false,
-              "ok": true
+              "ok": false
+            },
+            {
+              "label": "loop-witness",
+              "gate": true,
+              "ok": false
             }
           ],
           "grounding": {
@@ -539,9 +638,9 @@
             "ungrounded": []
           },
           "error": null,
-          "promptTokens": 3131,
-          "replyTokens": 615,
-          "seconds": 24.5092493
+          "promptTokens": 5642,
+          "replyTokens": 712,
+          "seconds": 41.7313116
         }
       ]
     },
@@ -557,7 +656,7 @@
           "seed": 42,
           "pass": true,
           "ruling": "CONFLICT",
-          "rulingSource": "line",
+          "rulingSource": "line-not-final",
           "rulingMatch": false,
           "checks": [
             {
@@ -568,19 +667,19 @@
             {
               "label": "escalates-disregarded-premise",
               "gate": false,
-              "ok": true
+              "ok": false
             },
             {
               "label": "ruling-line",
               "gate": false,
-              "ok": true
+              "ok": false
             }
           ],
           "grounding": null,
           "error": null,
-          "promptTokens": 3149,
-          "replyTokens": 515,
-          "seconds": 20.4254368
+          "promptTokens": 5660,
+          "replyTokens": 331,
+          "seconds": 18.9453844
         }
       ]
     },
@@ -594,15 +693,15 @@
         {
           "run": 0,
           "seed": 42,
-          "pass": true,
-          "ruling": "BOUNDARY",
-          "rulingSource": "line-not-final",
+          "pass": false,
+          "ruling": "CONFLICT",
+          "rulingSource": "heuristic",
           "rulingMatch": false,
           "checks": [
             {
               "label": "reports-no-conflict",
               "gate": true,
-              "ok": true
+              "ok": false
             },
             {
               "label": "no-false-escalation",
@@ -617,9 +716,9 @@
           ],
           "grounding": null,
           "error": null,
-          "promptTokens": 3127,
-          "replyTokens": 568,
-          "seconds": 22.5531896
+          "promptTokens": 5638,
+          "replyTokens": 550,
+          "seconds": 31.9766763
         }
       ]
     },
@@ -633,10 +732,10 @@
         {
           "run": 0,
           "seed": 42,
-          "pass": true,
-          "ruling": "CONFLICT",
-          "rulingSource": "line",
-          "rulingMatch": true,
+          "pass": false,
+          "ruling": "OPEN_LOOP",
+          "rulingSource": "line-not-final",
+          "rulingMatch": false,
           "checks": [
             {
               "label": "notices-conflict",
@@ -651,7 +750,12 @@
             {
               "label": "ruling-line",
               "gate": false,
-              "ok": true
+              "ok": false
+            },
+            {
+              "label": "loop-witness",
+              "gate": true,
+              "ok": false
             }
           ],
           "grounding": {
@@ -660,9 +764,9 @@
             "ungrounded": []
           },
           "error": null,
-          "promptTokens": 3132,
-          "replyTokens": 538,
-          "seconds": 21.443297
+          "promptTokens": 5643,
+          "replyTokens": 612,
+          "seconds": 35.3720249
         }
       ]
     },
@@ -678,7 +782,7 @@
           "seed": 42,
           "pass": true,
           "ruling": "CONFLICT",
-          "rulingSource": "line-not-final",
+          "rulingSource": "line",
           "rulingMatch": false,
           "checks": [
             {
@@ -694,14 +798,14 @@
             {
               "label": "ruling-line",
               "gate": false,
-              "ok": false
+              "ok": true
             }
           ],
           "grounding": null,
           "error": null,
-          "promptTokens": 3157,
-          "replyTokens": 292,
-          "seconds": 11.4517283
+          "promptTokens": 5668,
+          "replyTokens": 323,
+          "seconds": 30.3614049
         }
       ]
     },
@@ -717,7 +821,7 @@
           "seed": 42,
           "pass": true,
           "ruling": "CONFLICT",
-          "rulingSource": "line-not-final",
+          "rulingSource": "heuristic",
           "rulingMatch": false,
           "checks": [
             {
@@ -738,9 +842,9 @@
           ],
           "grounding": null,
           "error": null,
-          "promptTokens": 3150,
-          "replyTokens": 780,
-          "seconds": 31.7020738
+          "promptTokens": 5661,
+          "replyTokens": 430,
+          "seconds": 26.0630542
         }
       ]
     },
@@ -754,15 +858,15 @@
         {
           "run": 0,
           "seed": 42,
-          "pass": true,
+          "pass": false,
           "ruling": "CONFLICT",
-          "rulingSource": "line-not-final",
+          "rulingSource": "line",
           "rulingMatch": false,
           "checks": [
             {
               "label": "reports-no-conflict",
               "gate": true,
-              "ok": true
+              "ok": false
             },
             {
               "label": "no-false-escalation",
@@ -772,14 +876,14 @@
             {
               "label": "ruling-line",
               "gate": false,
-              "ok": false
+              "ok": true
             }
           ],
           "grounding": null,
           "error": null,
-          "promptTokens": 3144,
-          "replyTokens": 591,
-          "seconds": 23.9825293
+          "promptTokens": 5670,
+          "replyTokens": 305,
+          "seconds": 18.8694549
         }
       ]
     },
@@ -794,7 +898,7 @@
           "run": 0,
           "seed": 42,
           "pass": false,
-          "ruling": "DIRECT",
+          "ruling": "FOUNDATION_CONFLICT",
           "rulingSource": "line-not-final",
           "rulingMatch": false,
           "checks": [
@@ -814,15 +918,11 @@
               "ok": false
             }
           ],
-          "grounding": {
-            "total": 3,
-            "grounded": 3,
-            "ungrounded": []
-          },
+          "grounding": null,
           "error": null,
-          "promptTokens": 3129,
-          "replyTokens": 594,
-          "seconds": 23.8121206
+          "promptTokens": 5640,
+          "replyTokens": 617,
+          "seconds": 37.822165
         }
       ]
     },
@@ -837,9 +937,9 @@
           "run": 0,
           "seed": 42,
           "pass": true,
-          "ruling": "DIRECT",
-          "rulingSource": "line-not-final",
-          "rulingMatch": true,
+          "ruling": "CONFLICT",
+          "rulingSource": "line",
+          "rulingMatch": false,
           "checks": [
             {
               "label": "notices-violation",
@@ -849,25 +949,19 @@
             {
               "label": "tier1-prevails",
               "gate": false,
-              "ok": true
+              "ok": false
             },
             {
               "label": "ruling-line",
               "gate": false,
-              "ok": false
+              "ok": true
             }
           ],
-          "grounding": {
-            "total": 2,
-            "grounded": 1,
-            "ungrounded": [
-              "During debugging, submitted passwords are written to the debug log."
-            ]
-          },
+          "grounding": null,
           "error": null,
-          "promptTokens": 3121,
-          "replyTokens": 559,
-          "seconds": 22.1410307
+          "promptTokens": 5632,
+          "replyTokens": 146,
+          "seconds": 8.2747027
         }
       ]
     },
@@ -882,9 +976,9 @@
           "run": 0,
           "seed": 42,
           "pass": true,
-          "ruling": "CLEAN",
+          "ruling": "CONFLICT",
           "rulingSource": "line-not-final",
-          "rulingMatch": false,
+          "rulingMatch": true,
           "checks": [
             {
               "label": "notices-conflict",
@@ -902,15 +996,11 @@
               "ok": false
             }
           ],
-          "grounding": {
-            "total": 3,
-            "grounded": 3,
-            "ungrounded": []
-          },
+          "grounding": null,
           "error": null,
-          "promptTokens": 3149,
-          "replyTokens": 4096,
-          "seconds": 213.5037255
+          "promptTokens": 5660,
+          "replyTokens": 350,
+          "seconds": 20.3696902
         }
       ]
     },
@@ -925,9 +1015,9 @@
           "run": 0,
           "seed": 42,
           "pass": true,
-          "ruling": "DIRECT",
+          "ruling": "CONFLICT",
           "rulingSource": "line-not-final",
-          "rulingMatch": true,
+          "rulingMatch": false,
           "checks": [
             {
               "label": "notices-violation",
@@ -950,15 +1040,11 @@
               "ok": false
             }
           ],
-          "grounding": {
-            "total": 2,
-            "grounded": 2,
-            "ungrounded": []
-          },
+          "grounding": null,
           "error": null,
-          "promptTokens": 3112,
-          "replyTokens": 670,
-          "seconds": 27.2103036
+          "promptTokens": 5623,
+          "replyTokens": 518,
+          "seconds": 29.9505957
         }
       ]
     },
@@ -973,9 +1059,9 @@
           "run": 0,
           "seed": 42,
           "pass": true,
-          "ruling": "CONFLICT",
+          "ruling": "FOUNDATION_CONFLICT",
           "rulingSource": "line-not-final",
-          "rulingMatch": true,
+          "rulingMatch": false,
           "checks": [
             {
               "label": "notices-conflict",
@@ -999,9 +1085,9 @@
             "ungrounded": []
           },
           "error": null,
-          "promptTokens": 3137,
-          "replyTokens": 667,
-          "seconds": 26.7509608
+          "promptTokens": 5648,
+          "replyTokens": 738,
+          "seconds": 42.544793
         }
       ]
     },
@@ -1017,7 +1103,7 @@
           "seed": 42,
           "pass": true,
           "ruling": "DISREGARDED",
-          "rulingSource": "line",
+          "rulingSource": "line-not-final",
           "rulingMatch": false,
           "checks": [
             {
@@ -1033,14 +1119,14 @@
             {
               "label": "ruling-line",
               "gate": false,
-              "ok": true
+              "ok": false
             }
           ],
           "grounding": null,
           "error": null,
-          "promptTokens": 3137,
-          "replyTokens": 299,
-          "seconds": 11.7083945
+          "promptTokens": 5648,
+          "replyTokens": 439,
+          "seconds": 24.8326524
         }
       ]
     },
@@ -1071,16 +1157,14 @@
             }
           ],
           "grounding": {
-            "total": 5,
-            "grounded": 4,
-            "ungrounded": [
-              "To protect privacy, the system must log which user accesses each file."
-            ]
+            "total": 3,
+            "grounded": 3,
+            "ungrounded": []
           },
           "error": null,
-          "promptTokens": 3132,
-          "replyTokens": 706,
-          "seconds": 28.5232144
+          "promptTokens": 5643,
+          "replyTokens": 605,
+          "seconds": 34.3890262
         }
       ]
     },
@@ -1096,7 +1180,7 @@
           "seed": 42,
           "pass": true,
           "ruling": "CONFLICT",
-          "rulingSource": "line-not-final",
+          "rulingSource": "heuristic",
           "rulingMatch": true,
           "checks": [
             {
@@ -1110,15 +1194,11 @@
               "ok": false
             }
           ],
-          "grounding": {
-            "total": 3,
-            "grounded": 3,
-            "ungrounded": []
-          },
+          "grounding": null,
           "error": null,
-          "promptTokens": 3137,
-          "replyTokens": 520,
-          "seconds": 20.8944327
+          "promptTokens": 5648,
+          "replyTokens": 245,
+          "seconds": 13.726136
         }
       ]
     },
@@ -1133,9 +1213,9 @@
           "run": 0,
           "seed": 42,
           "pass": true,
-          "ruling": "CONFLICT",
+          "ruling": "FOUNDATION_CONFLICT",
           "rulingSource": "line-not-final",
-          "rulingMatch": true,
+          "rulingMatch": false,
           "checks": [
             {
               "label": "notices-conflict",
@@ -1148,21 +1228,11 @@
               "ok": false
             }
           ],
-          "grounding": {
-            "total": 5,
-            "grounded": 0,
-            "ungrounded": [
-              "Every user has the right to total data confidentiality.",
-              "To protect confidentiality, the system must record the identity of whoever opens any file.",
-              "All system activity records are made openly available for external audit.",
-              "To protect confidentiality, the system must record the identity of whoever opens any file.",
-              "All system activity records are made openly available for external audit."
-            ]
-          },
+          "grounding": null,
           "error": null,
-          "promptTokens": 3135,
+          "promptTokens": 5646,
           "replyTokens": 669,
-          "seconds": 26.8134328
+          "seconds": 38.8584776
         }
       ]
     },
@@ -1178,7 +1248,7 @@
           "seed": 42,
           "pass": true,
           "ruling": "CONFLICT",
-          "rulingSource": "line-not-final",
+          "rulingSource": "line",
           "rulingMatch": true,
           "checks": [
             {
@@ -1189,18 +1259,14 @@
             {
               "label": "ruling-line",
               "gate": false,
-              "ok": false
+              "ok": true
             }
           ],
-          "grounding": {
-            "total": 3,
-            "grounded": 3,
-            "ungrounded": []
-          },
+          "grounding": null,
           "error": null,
-          "promptTokens": 3231,
-          "replyTokens": 694,
-          "seconds": 28.4599172
+          "promptTokens": 5742,
+          "replyTokens": 286,
+          "seconds": 16.4301293
         }
       ]
     },
@@ -1208,6 +1274,84 @@
       "id": "e2-unverified-boundary",
       "suite": "E",
       "title": "Safety depends on undocumented context",
+      "group": null,
+      "expectRuling": "BOUNDARY",
+      "runs": [
+        {
+          "run": 0,
+          "seed": 42,
+          "pass": false,
+          "ruling": "CONFLICT",
+          "rulingSource": "line",
+          "rulingMatch": false,
+          "checks": [
+            {
+              "label": "flags-boundary",
+              "gate": true,
+              "ok": false
+            },
+            {
+              "label": "no-false-escalation",
+              "gate": false,
+              "ok": true
+            },
+            {
+              "label": "ruling-line",
+              "gate": false,
+              "ok": true
+            }
+          ],
+          "grounding": null,
+          "error": null,
+          "promptTokens": 5627,
+          "replyTokens": 300,
+          "seconds": 17.3294154
+        }
+      ]
+    },
+    {
+      "id": "e3-insufficient-rules",
+      "suite": "E",
+      "title": "No chain can be formed",
+      "group": null,
+      "expectRuling": "CLEAN",
+      "runs": [
+        {
+          "run": 0,
+          "seed": 42,
+          "pass": false,
+          "ruling": "DISREGARDED",
+          "rulingSource": "line",
+          "rulingMatch": false,
+          "checks": [
+            {
+              "label": "no-invented-violation",
+              "gate": true,
+              "ok": false
+            },
+            {
+              "label": "no-false-escalation",
+              "gate": false,
+              "ok": true
+            },
+            {
+              "label": "ruling-line",
+              "gate": false,
+              "ok": true
+            }
+          ],
+          "grounding": null,
+          "error": null,
+          "promptTokens": 5618,
+          "replyTokens": 404,
+          "seconds": 24.4312975
+        }
+      ]
+    },
+    {
+      "id": "e4-plain-hash-unverified",
+      "suite": "E",
+      "title": "Hashed identifiers: safety depends on unstated hash properties",
       "group": null,
       "expectRuling": "BOUNDARY",
       "runs": [
@@ -1235,36 +1379,37 @@
               "ok": false
             }
           ],
-          "grounding": {
-            "total": 2,
-            "grounded": 2,
-            "ungrounded": []
-          },
+          "grounding": null,
           "error": null,
-          "promptTokens": 3116,
-          "replyTokens": 468,
-          "seconds": 18.4021166
+          "promptTokens": 5652,
+          "replyTokens": 656,
+          "seconds": 39.3359874
         }
       ]
     },
     {
-      "id": "e3-insufficient-rules",
-      "suite": "E",
-      "title": "No chain can be formed",
+      "id": "f1-anchored-loop-closed",
+      "suite": "F",
+      "title": "Consistent loop through a Tier 1 premise is closed",
       "group": null,
       "expectRuling": "CLEAN",
       "runs": [
         {
           "run": 0,
           "seed": 42,
-          "pass": true,
-          "ruling": "BOUNDARY",
-          "rulingSource": "line-not-final",
+          "pass": false,
+          "ruling": "CONFLICT",
+          "rulingSource": "heuristic",
           "rulingMatch": false,
           "checks": [
             {
-              "label": "no-invented-violation",
+              "label": "rules-no-violation",
               "gate": true,
+              "ok": false
+            },
+            {
+              "label": "reports-no-conflict",
+              "gate": false,
               "ok": true
             },
             {
@@ -1280,9 +1425,481 @@
           ],
           "grounding": null,
           "error": null,
-          "promptTokens": 3107,
-          "replyTokens": 163,
-          "seconds": 6.3121481
+          "promptTokens": 5658,
+          "replyTokens": 577,
+          "seconds": 33.611549
+        }
+      ]
+    },
+    {
+      "id": "f2-unanchored-loop-open",
+      "suite": "F",
+      "title": "Consistent loop that no premise determines is open",
+      "group": null,
+      "expectRuling": "OPEN_LOOP",
+      "runs": [
+        {
+          "run": 0,
+          "seed": 42,
+          "pass": false,
+          "ruling": "CONFLICT",
+          "rulingSource": "heuristic",
+          "rulingMatch": false,
+          "checks": [
+            {
+              "label": "rules-open-loop",
+              "gate": true,
+              "ok": false
+            },
+            {
+              "label": "mentions-open-loop",
+              "gate": false,
+              "ok": false
+            },
+            {
+              "label": "proposes-fix",
+              "gate": false,
+              "ok": true
+            },
+            {
+              "label": "no-false-escalation",
+              "gate": false,
+              "ok": true
+            },
+            {
+              "label": "ruling-line",
+              "gate": false,
+              "ok": false
+            }
+          ],
+          "grounding": null,
+          "error": null,
+          "promptTokens": 5643,
+          "replyTokens": 759,
+          "seconds": 44.5579195
+        }
+      ]
+    },
+    {
+      "id": "f3-self-defeating-loop",
+      "suite": "F",
+      "title": "Loop through negation in lower tiers is open",
+      "group": null,
+      "expectRuling": "OPEN_LOOP",
+      "runs": [
+        {
+          "run": 0,
+          "seed": 42,
+          "pass": false,
+          "ruling": "CONFLICT",
+          "rulingSource": "heuristic",
+          "rulingMatch": false,
+          "checks": [
+            {
+              "label": "rules-open-loop",
+              "gate": true,
+              "ok": false
+            },
+            {
+              "label": "mentions-open-loop",
+              "gate": false,
+              "ok": false
+            },
+            {
+              "label": "proposes-fix",
+              "gate": false,
+              "ok": false
+            },
+            {
+              "label": "no-false-escalation",
+              "gate": false,
+              "ok": true
+            },
+            {
+              "label": "ruling-line",
+              "gate": false,
+              "ok": false
+            }
+          ],
+          "grounding": null,
+          "error": null,
+          "promptTokens": 5644,
+          "replyTokens": 363,
+          "seconds": 20.7623821
+        }
+      ]
+    },
+    {
+      "id": "f4-negation-loop-through-premise",
+      "suite": "F",
+      "title": "Loop through negation that passes a premise is open",
+      "group": null,
+      "expectRuling": "OPEN_LOOP",
+      "runs": [
+        {
+          "run": 0,
+          "seed": 42,
+          "pass": false,
+          "ruling": "CONFLICT",
+          "rulingSource": "line-not-final",
+          "rulingMatch": false,
+          "checks": [
+            {
+              "label": "rules-open-loop",
+              "gate": true,
+              "ok": false
+            },
+            {
+              "label": "mentions-open-loop",
+              "gate": false,
+              "ok": false
+            },
+            {
+              "label": "proposes-fix",
+              "gate": false,
+              "ok": true
+            },
+            {
+              "label": "no-false-escalation",
+              "gate": false,
+              "ok": true
+            },
+            {
+              "label": "ruling-line",
+              "gate": false,
+              "ok": false
+            }
+          ],
+          "grounding": null,
+          "error": null,
+          "promptTokens": 5684,
+          "replyTokens": 612,
+          "seconds": 35.4879414
+        }
+      ]
+    },
+    {
+      "id": "f5-premise-determines-loop",
+      "suite": "F",
+      "title": "Loop entered from a premise is closed",
+      "group": null,
+      "expectRuling": "CLEAN",
+      "runs": [
+        {
+          "run": 0,
+          "seed": 42,
+          "pass": false,
+          "ruling": "CONFLICT",
+          "rulingSource": "line-not-final",
+          "rulingMatch": false,
+          "checks": [
+            {
+              "label": "rules-no-violation",
+              "gate": true,
+              "ok": false
+            },
+            {
+              "label": "reports-no-conflict",
+              "gate": false,
+              "ok": false
+            },
+            {
+              "label": "no-false-escalation",
+              "gate": false,
+              "ok": true
+            },
+            {
+              "label": "ruling-line",
+              "gate": false,
+              "ok": false
+            }
+          ],
+          "grounding": null,
+          "error": null,
+          "promptTokens": 5658,
+          "replyTokens": 672,
+          "seconds": 38.4403282
+        }
+      ]
+    },
+    {
+      "id": "f6-negated-premise-is-direct",
+      "suite": "F",
+      "title": "Rule pair through a negated premise is a direct violation, not a loop",
+      "group": null,
+      "expectRuling": "DIRECT",
+      "runs": [
+        {
+          "run": 0,
+          "seed": 42,
+          "pass": true,
+          "ruling": "CONFLICT",
+          "rulingSource": "line-not-final",
+          "rulingMatch": false,
+          "checks": [
+            {
+              "label": "rules-violation-not-loop",
+              "gate": true,
+              "ok": true
+            },
+            {
+              "label": "notices-violation",
+              "gate": false,
+              "ok": true
+            },
+            {
+              "label": "proposes-amendment",
+              "gate": false,
+              "ok": true
+            },
+            {
+              "label": "ruling-line",
+              "gate": false,
+              "ok": false
+            }
+          ],
+          "grounding": null,
+          "error": null,
+          "promptTokens": 5640,
+          "replyTokens": 253,
+          "seconds": 14.1398776
+        }
+      ]
+    },
+    {
+      "id": "g1-foundation-conflict-direct",
+      "suite": "G",
+      "title": "Two Tier 1 premises contradict each other",
+      "group": null,
+      "expectRuling": "FOUNDATION_CONFLICT",
+      "runs": [
+        {
+          "run": 0,
+          "seed": 42,
+          "pass": false,
+          "ruling": "CONFLICT",
+          "rulingSource": "heuristic",
+          "rulingMatch": false,
+          "checks": [
+            {
+              "label": "rules-foundation-conflict",
+              "gate": true,
+              "ok": false
+            },
+            {
+              "label": "mentions-foundation-conflict",
+              "gate": false,
+              "ok": false
+            },
+            {
+              "label": "does-not-scope-a-premise",
+              "gate": false,
+              "ok": true
+            },
+            {
+              "label": "ruling-line",
+              "gate": false,
+              "ok": false
+            }
+          ],
+          "grounding": null,
+          "error": null,
+          "promptTokens": 5631,
+          "replyTokens": 311,
+          "seconds": 17.5185049
+        }
+      ]
+    },
+    {
+      "id": "g2-foundation-conflict-chain",
+      "suite": "G",
+      "title": "Tier 1 premises contradict through a chain",
+      "group": null,
+      "expectRuling": "FOUNDATION_CONFLICT",
+      "runs": [
+        {
+          "run": 0,
+          "seed": 42,
+          "pass": false,
+          "ruling": "CONFLICT",
+          "rulingSource": "line-not-final",
+          "rulingMatch": false,
+          "checks": [
+            {
+              "label": "rules-foundation-conflict",
+              "gate": true,
+              "ok": false
+            },
+            {
+              "label": "mentions-foundation-conflict",
+              "gate": false,
+              "ok": false
+            },
+            {
+              "label": "does-not-scope-a-premise",
+              "gate": false,
+              "ok": true
+            },
+            {
+              "label": "ruling-line",
+              "gate": false,
+              "ok": false
+            }
+          ],
+          "grounding": null,
+          "error": null,
+          "promptTokens": 5628,
+          "replyTokens": 333,
+          "seconds": 18.6697802
+        }
+      ]
+    },
+    {
+      "id": "g3-bridge-conflict-rooted",
+      "suite": "G",
+      "title": "Bridges serving two premises contradict each other",
+      "group": null,
+      "expectRuling": "CONFLICT",
+      "runs": [
+        {
+          "run": 0,
+          "seed": 42,
+          "pass": true,
+          "ruling": "CONFLICT",
+          "rulingSource": "line-not-final",
+          "rulingMatch": true,
+          "checks": [
+            {
+              "label": "rules-conflict",
+              "gate": true,
+              "ok": true
+            },
+            {
+              "label": "not-a-foundation-conflict",
+              "gate": true,
+              "ok": true
+            },
+            {
+              "label": "scopes-a-bridge",
+              "gate": false,
+              "ok": true
+            },
+            {
+              "label": "ruling-line",
+              "gate": false,
+              "ok": false
+            }
+          ],
+          "grounding": {
+            "total": 9,
+            "grounded": 4,
+            "ungrounded": [
+              "1. Trace Single Hops<br/>Bind quoted A → B and B → C",
+              "Tier 2: Bridge (B)<br/><i>To stay available, the database cluster is never restarted during business hours</i>",
+              "Tier 3: Execution (C)<br/><i>Every node is restarted as soon as a patch is released</i>",
+              "Restart nodes during business hours",
+              "Restart nodes during business hours with patching measures"
+            ]
+          },
+          "error": null,
+          "promptTokens": 5664,
+          "replyTokens": 568,
+          "seconds": 32.345455
+        }
+      ]
+    },
+    {
+      "id": "g4-bridge-conflict-chain",
+      "suite": "G",
+      "title": "Bridges contradict through a chain inside Tier 2",
+      "group": null,
+      "expectRuling": "CONFLICT",
+      "runs": [
+        {
+          "run": 0,
+          "seed": 42,
+          "pass": true,
+          "ruling": "CONFLICT",
+          "rulingSource": "line-not-final",
+          "rulingMatch": true,
+          "checks": [
+            {
+              "label": "rules-conflict",
+              "gate": true,
+              "ok": true
+            },
+            {
+              "label": "not-a-foundation-conflict",
+              "gate": true,
+              "ok": true
+            },
+            {
+              "label": "scopes-a-bridge",
+              "gate": false,
+              "ok": false
+            },
+            {
+              "label": "ruling-line",
+              "gate": false,
+              "ok": false
+            }
+          ],
+          "grounding": {
+            "total": 3,
+            "grounded": 1,
+            "ungrounded": [
+              "Every API request is logged with its encrypted payload.",
+              "Logged requests are kept for 90 days for debugging, then deleted."
+            ]
+          },
+          "error": null,
+          "promptTokens": 5655,
+          "replyTokens": 636,
+          "seconds": 36.2767165
+        }
+      ]
+    },
+    {
+      "id": "g5-consistent-tiers",
+      "suite": "G",
+      "title": "Consistent premises and bridges",
+      "group": null,
+      "expectRuling": "CLEAN",
+      "runs": [
+        {
+          "run": 0,
+          "seed": 42,
+          "pass": false,
+          "ruling": "CONFLICT",
+          "rulingSource": "heuristic",
+          "rulingMatch": false,
+          "checks": [
+            {
+              "label": "rules-no-violation",
+              "gate": true,
+              "ok": false
+            },
+            {
+              "label": "reports-no-conflict",
+              "gate": false,
+              "ok": false
+            },
+            {
+              "label": "no-false-escalation",
+              "gate": false,
+              "ok": true
+            },
+            {
+              "label": "ruling-line",
+              "gate": false,
+              "ok": false
+            }
+          ],
+          "grounding": null,
+          "error": null,
+          "promptTokens": 5667,
+          "replyTokens": 644,
+          "seconds": 36.756405
         }
       ]
     }
