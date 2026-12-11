@@ -36,6 +36,18 @@ export function hasLoopWitness(reply) {
   return false;
 }
 
+// Quote grounding (E1): quoted passages of 20+ characters must come from the
+// case prompt or the protocol. Fenced blocks (echoed diagrams) are ignored.
+const norm = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+export function quoteGrounding(reply, sources) {
+  const prose = reply.replace(/```[\s\S]*?(```|$)/g, " ");
+  const quotes = [...prose.matchAll(/["“]([^"”\n]{20,})["”]/g)].map((m) => m[1]);
+  if (quotes.length === 0) return null;
+  const hay = sources.map(norm);
+  const ok = (q) => hay.some((h) => h.includes(norm(q)));
+  return { total: quotes.length, grounded: quotes.filter(ok).length, ungrounded: quotes.filter((q) => !ok(q)) };
+}
+
 const REQUIRED = ["NEGATED_ESCALATION", "ESCALATION", "CONFLICT", "FLAGGED", "CLEAN"];
 
 // spec: the "patterns" object of cases.json.

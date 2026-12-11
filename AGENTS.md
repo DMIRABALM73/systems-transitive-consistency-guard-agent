@@ -67,3 +67,5 @@ pnpm test:rulings    # case-ruling suite against local models; exits 1 on regres
 ```
 
 A regression in a model at or above the minimum capability level (`regression.minRulingMatch` in `tests/rulings/config.json`) blocks the change; models below it are informational. Update a baseline (`node tests/rulings/run.mjs --update-baseline`) only when the change in rulings is intended, and commit it with the change. Run `pnpm eval` against the deployment model before a Vercel release.
+
+Replies are graded by `tests/rulings/grading.mjs` and its Python port `tests/rulings/grading.py`, from the patterns in `tests/rulings/cases.json`. After changing either grader, change the other to match and run `pnpm test:grading-parity`, which fails on any difference. `pnpm test:rulings:claude` runs the same cases against a Claude model (`claude.model` in `tests/rulings/config.json`) through the Anthropic API; it is billed to the account whose credentials the SDK finds, so run it only when asked.

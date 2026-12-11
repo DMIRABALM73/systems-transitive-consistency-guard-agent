@@ -15,6 +15,8 @@
     "plugin:sync": "node scripts/sync-plugin-protocol.mjs",
     "test:rulings": "node tests/rulings/run.mjs --fail-on-regression",
     "test:oracle": "node tests/rulings/oracle.mjs",
+    "test:rulings:claude": "python tests/rulings/run_claude.py --fail-on-regression",
+    "test:grading-parity": "python tests/rulings/check_grading_parity.py",
     "start": "next start",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "build:eve": "eve build",
